@@ -1,0 +1,13 @@
+{% layout 'space/layout' %}
+{% block title %}Mot de passe oublié{% endblock %}
+{% block content %}<div class="cms-column">
+<h1 class="h3">Mot de passe oublié</h1>
+{%- if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+{%- if space %}
+<form method="post" action="/espace/mot-de-passe-oublie">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="myspace" value="{{ space.token }}">
+  {% render 'partials/space-field', name: 'email', label: 'E-mail', type: 'email', auto: 'username', req: true %}
+  <button class="btn btn-primary">Recevoir un lien</button>
+</form>
+{%- else %}<p>Utilisez le lien transmis par le gestionnaire du site.</p>{% endif %}
+</div>{% endblock %}

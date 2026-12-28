@@ -1,0 +1,101 @@
+{%- comment %} Home page: each section has a role determined by its position (see README). {% endcomment -%}
+{%- assign top = sections | at: 1 -%}{%- assign menu = sections | at: 2 -%}{%- assign slides = sections | at: 3 -%}{%- assign s4 = sections | at: 4 -%}{%- assign gallery = sections | at: 5 -%}
+{%- assign s6 = sections | at: 6 -%}{%- assign s7 = sections | at: 7 -%}{%- assign s8 = sections | at: 8 -%}{%- assign s9 = sections | at: 9 -%}
+{%- assign about = s4.contents | at: 1 -%}{%- assign promo = s6.contents | at: 1 -%}{%- assign contact = s7.contents | at: 1 -%}{%- assign map = s8.contents | at: 1 -%}{%- assign legal = s9.contents | at: 1 -%}
+<!doctype html>
+<html lang="{{ head.lang }}">
+<head>
+{% render 'partials/head', head: head %}
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/home.css">
+</head>
+<body>
+<a class="visually-hidden-focusable" href="#contenu">Aller au contenu</a>
+{%- for c in top.contents %}{{ c.html | raw }}{% endfor %}
+<header class="home-header">
+  <div class="container navbar navbar-expand-lg">
+    <a class="navbar-brand fw-bold" href="/">{{ head.siteName }}</a>
+    {%- if menu.contents.size > 0 %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+    <nav class="collapse navbar-collapse justify-content-end" id="menu" aria-label="Navigation principale">{% for c in menu.contents %}{{ c.html | raw }}{% endfor %}</nav>
+    {%- endif %}
+  </div>
+</header>
+<main id="contenu">
+  {%- if slides.contents.size > 0 %}
+  <div id="accueil" class="position-relative">
+    <div id="carousel" class="carousel slide" role="region" aria-roledescription="carrousel" aria-label="À la une">
+      <div class="carousel-inner">
+        {%- for c in slides.contents %}
+        <div class="carousel-item home-slide{% if forloop.first %} active{% endif %}">
+          {%- if c.image != '' %}<img src="{{ c.image }}" alt=""{% unless forloop.first %} loading="lazy"{% endunless %}>{% endif %}
+          <div class="home-slide-text"><div>{{ c.html | raw }}</div></div>
+        </div>
+        {%- endfor %}
+      </div>
+      {%- if slides.contents.size > 1 %}
+      <button class="carousel-control-prev" type="button" data-bs-target="#carousel" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Image précédente</span></button>
+      <button class="carousel-control-next" type="button" data-bs-target="#carousel" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Image suivante</span></button>
+      {%- endif %}
+    </div>
+    {%- if slides.contents.size > 1 %}<button class="btn btn-sm btn-dark home-pause" type="button" id="carousel-pause" hidden></button>{% endif %}
+  </div>
+  {%- endif %}
+  {%- if about %}
+  <section class="home-section" id="presentation"><div class="container">{{ about.html | raw }}</div></section>
+  {%- endif %}
+  {%- if gallery.contents.size > 0 %}
+  <section class="home-section" id="galerie"><div class="container">
+    {%- assign categories = '' | split: ',' -%}
+    {%- for c in gallery.contents %}{% if c.position > 1 %}{% assign categories = categories | push: c.subtitle %}{% else %}{{ c.html | raw }}{% endif %}{% endfor %}
+    {%- assign categories = categories | uniq %}
+    {%- if categories.size > 1 %}
+    <div class="d-flex flex-wrap gap-2 mb-4" id="gallery-filters" role="group" aria-label="Filtrer les images" hidden>
+      <button class="btn btn-outline-dark" type="button" value="" aria-pressed="true">Toutes les images</button>
+      {%- for name in categories %}{% if name != '' %}<button class="btn btn-outline-dark" type="button" value="{{ name }}" aria-pressed="false">{{ name }}</button>{% endif %}{% endfor %}
+    </div>
+    {%- endif %}
+    <div class="home-gallery">
+      {%- for c in gallery.contents %}{% if c.position > 1 %}
+      <div data-category="{{ c.subtitle }}">
+        {%- if c.image != '' %}<a href="{{ c.image }}"><img src="{{ c.image }}" alt="{{ c.title }}" loading="lazy">{% if c.title != '' %}<span aria-hidden="true">{{ c.title }}</span>{% endif %}</a>{% endif %}
+        {{- c.html | raw }}</div>
+      {%- endif %}{% endfor %}
+    </div>
+  </div></section>
+  {%- endif %}
+  {%- if promo %}
+  <section class="home-section text-center" id="services"><div class="container">{{ promo.html | raw }}</div></section>
+  {%- endif %}
+  {%- if contact or page.contact_form or page.comment_form or head.summary or head.faq.size > 0 or head.sources.size > 0 %}
+  <section class="home-section" id="contact">
+    <div class="container">{{ contact.html | raw }}</div>
+    <div class="container home-form">
+      {% render 'partials/summary', head: head %}
+      {% render 'partials/faq', head: head %}
+      {% render 'partials/forms', page: page, base: base, commentTarget: commentTarget, comments: comments, formToken: formToken, formKind: formKind, formErrors: formErrors, formValues: formValues, sent: sent, csrf: csrf %}
+    </div>
+  </section>
+  {%- endif %}
+  {%- if map %}
+  <div id="carte">{{ map.html | raw }}{% if map.gps.size > 0 %}<div class="cms-map home-map" data-points="{{ map.gps | json }}"></div>{% endif %}</div>
+  {%- endif %}
+</main>
+<footer class="py-4 text-center border-top">
+  {%- if legal %}<button type="button" class="btn btn-link" id="legal-open">Mentions légales</button>{% endif %}
+</footer>
+{%- if legal %}
+<dialog class="home-dialog" id="legal" aria-label="Mentions légales">{{ legal.html | raw }}<p class="text-end mb-0"><button type="button" class="btn btn-dark" data-close>Fermer</button></p></dialog>
+{%- endif %}
+{%- if gallery.contents.size > 0 %}
+<dialog class="home-dialog" id="viewer" aria-labelledby="viewer-title"><h2 class="h5" id="viewer-title"></h2><img src="data:," alt=""><p class="text-end mt-3 mb-0"><button type="button" class="btn btn-dark" data-close>Fermer</button></p></dialog>
+{%- endif %}
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/assets/site.js"></script>
+<script src="/assets/home.js"></script>
+{% render 'partials/preview', preview: preview %}
+</body>
+</html>

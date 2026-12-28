@@ -1,0 +1,65 @@
+import { expect, login, publishAsAdmin, test } from './fixtures.ts'
+
+test('un utilisateur optimise une page et voit ses notes monter', async ({ page, browser }) => {
+  await login(page, 'redac')
+  await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'SEO and GEO' }).click()
+  await page.getByRole('link', { name: 'Optimise À optimiser' }).click()
+  const score = async (area: string) => parseInt(await page.getByRole('img', { name: new RegExp(`^${area}:`) }).innerText())
+  await expect(page.getByLabel('Title', { exact: true })).toBeVisible()
+  const before = [await score('SEO'), await score('GEO')]
+
+  await page.getByLabel('Title', { exact: true }).fill('Visite de cave et dégustation à Fleurie')
+  await expect(page.getByRole('group', { name: 'Preview of the search result' })).toContainText('Visite de cave et dégustation à Fleurie')
+  await expect(page.getByText('39 characters (recommended: 30 to 60)')).toBeVisible()
+  await page.getByLabel('Description', { exact: true }).fill('Visitez la cave du domaine et dégustez cinq vins du Beaujolais, toute l’année et sans réservation.')
+  await page.getByLabel('Short answer').fill('La visite de la cave dure 45 minutes et se termine par une dégustation de cinq vins du Beaujolais.')
+  for (const [i, q] of ['Faut-il réserver ?', 'Combien de temps ?', 'Quel prix ?'].entries()) {
+    await page.getByRole('button', { name: 'Add a question' }).click()
+    await page.getByLabel('Question', { exact: true }).nth(i).fill(q)
+    await page.getByLabel('Answer', { exact: true }).nth(i).fill('Réponse complète.')
+  }
+  await page.getByRole('button', { name: 'Save and update scores' }).click()
+  await expect(page.getByText('The scores are up to date')).toBeVisible()
+  expect(await score('SEO')).toBeGreaterThan(before[0]!)
+  expect(await score('GEO')).toBeGreaterThan(before[1]! + 20)
+
+  expect(await (await page.request.get('/optimiser')).text()).not.toContain('Faut-il réserver')
+  await publishAsAdmin(browser, 'À optimiser')
+  await page.goto('/optimiser')
+  await expect(page).toHaveTitle('Visite de cave et dégustation à Fleurie')
+  await expect(page.getByRole('heading', { name: 'Faut-il réserver ?' })).toBeVisible()
+  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText())
+  expect(ld['@graph'].at(-1)['@type']).toBe('FAQPage')
+})
+
+test('bloquer un robot IA', async ({ page }) => {
+  await login(page, 'redac')
+  await page.goto('/admin/seo/settings')
+  await page.getByLabel(/^CCBot/).uncheck()
+  await expect(page.getByLabel(/^Offer AI suggestions/)).toBeDisabled()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved')).toBeVisible()
+  await expect(page.getByLabel(/^CCBot/)).not.toBeChecked()
+  expect(await (await page.request.get('/robots.txt')).text()).toContain('User-agent: CCBot\nDisallow: /')
+})
+
+test('l’IA propose, la personne choisit, rien n’est enregistré avant', async ({ page, browser }) => {
+  await login(page, 'redac')
+  await page.goto('/admin/seo')
+  await page.getByRole('link', { name: 'Optimise Page assistée' }).click()
+  await page.getByRole('button', { name: 'Suggest texts' }).click()
+  await page.getByRole('button', { name: 'Use the suggestion for Title' }).click()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Visite de la cave du domaine à Fleurie')
+  await page.getByRole('button', { name: 'Ignore the suggestion for Short answer' }).click()
+  await page.getByRole('button', { name: 'Use the suggestion for Faut-il réserver ?' }).click()
+  await expect(page.getByLabel('Question', { exact: true })).toHaveValue('Faut-il réserver ?')
+  await expect(page.getByLabel('Short answer')).toHaveValue('')
+  await expect(page.getByText('All suggestions have been handled')).toBeVisible()
+  await expect(page.getByText('Add the price of the tour.')).toBeVisible()
+  expect(await (await page.request.get('/assistee')).text()).not.toContain('Faut-il réserver')
+  await page.getByRole('button', { name: 'Save and update scores' }).click()
+  await expect(page.getByText('The scores are up to date')).toBeVisible()
+  await publishAsAdmin(browser, 'Page assistée')
+  expect(await (await page.request.get('/assistee')).text()).toContain('Faut-il réserver')
+})

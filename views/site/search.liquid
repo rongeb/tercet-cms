@@ -1,0 +1,8 @@
+{% layout 'site/layout' %}
+{% block content %}
+<h1>Recherche</h1>
+{%- if q != '' %}<p>{{ results.size }} résultat{% if results.size > 1 %}s{% endif %} pour « {{ q }} »</p>{% endif %}
+{%- for r in results %}
+<div class="mb-3"><h2 class="h5 mb-1"><a href="/{{ r.slug }}">{{ r.title }}</a></h2><p class="mb-0">{{ r.extract }}</p><p class="small text-secondary">{{ r.page }}</p></div>
+{%- endfor %}
+{% endblock %}

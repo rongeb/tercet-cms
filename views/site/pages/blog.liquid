@@ -1,0 +1,10 @@
+{% layout 'site/layout' %}
+{% block content %}
+<div class="cms-column">
+<h1>{{ page.title }}</h1>
+{% render 'partials/summary', head: head %}
+{% render 'partials/sections', sections: sections %}
+{% render 'partials/faq', head: head %}
+{% render 'partials/forms', page: page, base: base, commentTarget: commentTarget, comments: comments, formToken: formToken, formKind: formKind, formErrors: formErrors, formValues: formValues, sent: sent, csrf: csrf %}
+</div>
+{% endblock %}

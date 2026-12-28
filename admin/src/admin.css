@@ -1,0 +1,7 @@
+/* Rules shared by the whole interface; the rest is in the components. */
+.admin-narrow { max-width: 36rem; }
+.admin-text { max-width: 46rem; }
+.admin-min0 { min-width: 0; }
+.admin-thumb { width: 72px; height: 72px; object-fit: contain; flex: none; }
+.admin-cell { overflow-wrap: anywhere; }
+#main:focus { outline: 0; }

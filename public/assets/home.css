@@ -1,0 +1,35 @@
+/* Home page ("index" template). Everything else comes from Bootstrap. */
+:root { --home-ink: #1d2b36; --home-accent: #24506e; --home-soft: #f3f6f8; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+body { color: var(--home-ink); }
+.home-header { position: sticky; top: 0; z-index: 1030; background: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .12); }
+.home-header .container { padding-inline: .75rem; }
+.home-header ul { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.home-header li a { display: block; padding: .6rem .75rem; color: inherit; text-decoration: none; font-weight: 600; }
+.home-header li a:hover { color: var(--home-accent); text-decoration: underline; }
+.home-slide { height: min(80vh, 44rem); min-height: 22rem; background: var(--home-accent); }
+.home-slide img { width: 100%; height: 100%; object-fit: cover; }
+.home-slide-text { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem 15%; background: rgb(12 24 34 / .5); color: #fff; text-align: center; }
+.home-slide-text h1, .home-slide-text h2 { font-size: clamp(1.9rem, 5vw, 3.5rem); font-weight: 700; }
+.home-pause { position: absolute; right: 1rem; bottom: 1rem; z-index: 2; }
+.home-section { padding-block: 4.5rem; }
+.home-section:nth-of-type(even) { background: var(--home-soft); }
+.home-section h2 { margin-bottom: 1rem; }
+#gallery-filters [aria-pressed=true] { background: var(--home-ink); color: #fff; }
+.home-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1rem; }
+.home-gallery a { position: relative; display: block; overflow: hidden; border-radius: .5rem; color: #fff; }
+.home-gallery img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; transition: transform .3s; }
+.home-gallery a:is(:hover, :focus-visible) img { transform: scale(1.05); }
+.home-gallery span { position: absolute; inset: auto 0 0; padding: .6rem 1rem; background: rgb(12 24 34 / .7); font-weight: 600; }
+.home-form { max-width: 50rem; }
+.home-map { height: 26rem; }
+.home-dialog { max-width: min(60rem, calc(100vw - 2rem)); border: 0; border-radius: .5rem; box-shadow: 0 1rem 3rem rgb(0 0 0 / .35); }
+.home-dialog::backdrop { background: rgb(12 24 34 / .75); }
+.home-dialog img { max-width: 100%; max-height: 75vh; }
+@media (min-width: 992px) {
+  .home-header ul { flex-direction: row; justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .home-gallery img { transition: none; }
+}

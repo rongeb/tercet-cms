@@ -1,0 +1,18 @@
+{% layout 'space/layout' %}
+{% block title %}Connexion à l'espace privé{% endblock %}
+{% block content %}<div class="cms-column">
+<h1 class="h3">Connexion à l'espace privé</h1>
+{%- if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+{%- if space %}
+<p>Espace « {{ space.name }} »</p>
+<form method="post" action="/espace/connexion">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="myspace" value="{{ space.token }}">
+  {% render 'partials/space-field', name: 'email', label: 'E-mail', type: 'email', value: email, auto: 'username', req: true %}
+  {% render 'partials/space-field', name: 'password', label: 'Mot de passe', type: 'password', auto: 'current-password', req: true %}
+  <button class="btn btn-primary">Se connecter</button>
+</form>
+<p class="mt-4"><a href="/espace/mot-de-passe-oublie?myspace={{ space.token }}">Mot de passe oublié</a> · <a href="/espace/inscription?myspace={{ space.token }}">Créer un compte</a></p>
+{%- else %}
+<p>Pour vous connecter, utilisez le lien transmis par le gestionnaire du site.</p>
+{%- endif %}
+</div>{% endblock %}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-admin/
+.env
+.dev-db/
+storage/
+test-results/
+playwright-report/

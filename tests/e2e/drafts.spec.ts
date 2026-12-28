@@ -1,0 +1,63 @@
+import { expect, login, publishAsAdmin, test } from './fixtures.ts'
+
+test('un rédacteur prépare, un administrateur publie, puis on revient en arrière', async ({ page, browser }) => {
+  const live = async () => (await page.request.get('/atelier')).text()
+  const write = async (text: string) => {
+    await page.goto('/admin/contents')
+    await page.getByRole('link', { name: 'Edit Texte atelier' }).click()
+    await page.locator('.jodit-wysiwyg').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(text)
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('Draft saved.')).toBeVisible()
+  }
+  const history = async () => {
+    await page.goto('/admin/pages')
+    await page.getByRole('link', { name: 'Edit Atelier' }).click()
+    await page.getByRole('link', { name: 'Versions' }).click()
+    await expect(page.getByRole('heading', { name: 'Versions – Atelier' })).toBeVisible()
+  }
+  await login(page, 'redac')
+  await write(' et ajout')
+  expect(await live()).not.toContain('et ajout')
+  await history()
+  await expect(page.getByText('Changes to publish')).toBeVisible()
+  await expect(page.getByText('Only an administrator can publish it.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(Publish|Unpublish)/ })).toHaveCount(0)
+  await publishAsAdmin(browser, 'Atelier')
+  expect(await live()).toContain('et ajout')
+
+  await write(' erreur')
+  await history()
+  await page.getByRole('button', { name: 'Discard changes' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard changes' }).click()
+  await expect(page.getByText('Changes discarded')).toBeVisible()
+  await expect(page.getByText('Visitors see the page exactly as it is in the draft.')).toBeVisible()
+
+  await page.getByRole('button', { name: /^Restore/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByText('Version restored in the draft')).toBeVisible()
+  const [tab] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: 'Preview the draft' }).click()])
+  await expect(tab.locator('main')).toContainText('Version initiale')
+  await expect(tab.locator('main')).not.toContainText('et ajout')
+  expect(await live()).toContain('et ajout')
+})
+
+test('un contenu déplacé fait publier les deux pages ensemble', async ({ page }) => {
+  await login(page, 'chef2')
+  await page.goto('/admin/contents')
+  await page.getByRole('link', { name: 'Edit Texte annexe' }).click()
+  await page.getByLabel('Section', { exact: true }).selectOption({ label: await page.getByRole('option', { name: /^Blog › / }).first().innerText() })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Draft saved.')).toBeVisible()
+  await page.goto('/admin/publishing')
+  await page.getByRole('button', { name: 'Publish Annexe', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('They must be published together: Blog')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: 'Publish Annexe', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Publish Annexe', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Publish all' }).click()
+  await expect(page.getByText('Now online: Annexe, Blog')).toBeVisible()
+  expect(await (await page.request.get('/annexe')).text()).not.toContain('<p>Annexe</p>')
+  expect(await (await page.request.get('/blog')).text()).toContain('<p>Annexe</p>')
+})

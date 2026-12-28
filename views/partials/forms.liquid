@@ -1,0 +1,14 @@
+{%- if page.comment_form and commentTarget %}
+{%- if comments.size > 0 %}
+<section class="my-5" id="commentaires"><h2 class="h4">Commentaires</h2>
+  {%- for c in comments %}
+  <div class="border-start ps-3 mb-3"><p class="mb-1"><strong>{{ c.name }}</strong>{% if c.company != '' %}, {{ c.company }}{% endif %} <span class="small text-secondary">{{ c.created_at | date: '%d/%m/%Y' }}</span></p>
+    <p class="cms-pre mb-0">{{ c.body }}</p></div>
+  {%- endfor %}
+</section>
+{%- endif %}
+{% render 'partials/visitor-form', kind: 'comment', base: base, slug: page.slug, formToken: formToken, formKind: formKind, formErrors: formErrors, formValues: formValues, sent: sent, csrf: csrf %}
+{%- endif %}
+{%- if page.contact_form %}
+{% render 'partials/visitor-form', kind: 'contact', base: base, slug: page.slug, formToken: formToken, formKind: formKind, formErrors: formErrors, formValues: formValues, sent: sent, csrf: csrf %}
+{%- endif %}

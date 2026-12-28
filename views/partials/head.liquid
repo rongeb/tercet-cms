@@ -1,0 +1,18 @@
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ head.title }}</title>
+  <meta name="robots" content="{{ head.robots }}">
+  {%- if head.description %}<meta name="description" content="{{ head.description }}">{% endif %}
+  {%- if head.author %}<meta name="author" content="{{ head.author }}">{% endif %}
+  {%- for m in head.metas %}<meta name="{{ m.name }}" content="{{ m.value }}">{% endfor %}
+  {%- if head.canonical %}
+  <link rel="canonical" href="{{ head.canonical }}">
+  <meta property="og:type" content="{{ head.ogType }}">
+  <meta property="og:site_name" content="{{ head.siteName }}">
+  <meta property="og:title" content="{{ head.ogTitle }}">
+  <meta property="og:description" content="{{ head.ogDescription }}">
+  <meta property="og:url" content="{{ head.canonical }}">
+  {%- if head.ogImage %}<meta property="og:image" content="{{ head.ogImage }}"><meta name="twitter:card" content="summary_large_image">{% endif %}
+  <script type="application/ld+json">{{ head.jsonLd | raw }}</script>
+  {%- endif %}
+  {% render 'partials/icons' %}

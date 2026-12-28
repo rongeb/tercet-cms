@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Espace privé{% endblock %}</title>{% render 'partials/icons' %}
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="border-bottom"><nav class="container navbar navbar-expand" aria-label="Espace privé">
+    <a class="navbar-brand" href="/espace">Espace privé</a>
+    <ul class="navbar-nav flex-wrap me-auto">{% for n in nav %}{% unless n.update_form %}<li class="nav-item"><a class="nav-link{% if n.id == page.id %} active{% endif %}" href="/espace/page/{{ n.slug }}">{{ n.title }}</a></li>{% endunless %}{% endfor %}
+      {%- if member %}<li class="nav-item"><a class="nav-link" href="/espace/mes-informations">Mes informations</a></li>{% endif %}</ul>
+    {%- if member %}<form method="post" action="/espace/deconnexion"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-outline-secondary">Se déconnecter</button></form>{% endif %}
+  </nav></header>
+  <main class="container py-4">
+    {%- if flash %}<p class="alert alert-{{ flash.kind }}" role="status">{{ flash.text }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/vendor/leaflet/leaflet.js"></script><script src="/assets/site.js"></script>
+{% render 'partials/preview', preview: preview %}
+</body>
+</html>

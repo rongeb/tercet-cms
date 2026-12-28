@@ -1,0 +1,7 @@
+.cms-column { max-width: 46rem; margin-inline: auto; }
+.cms-map { height: 22rem; }
+.cms-pre { white-space: pre-line; }
+.cms-html img { max-width: 100%; height: auto; }
+.cms-hp { position: absolute; left: -10000px; }
+.cms-section + .cms-section { margin-top: 3rem; }
+.cms-preview { position: fixed; inset: auto 0 0; z-index: 10000; margin: 0; padding: .5rem 1rem; background: #ffc107; color: #000; font: 600 14px/1.4 sans-serif; text-align: center; }

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="{{ head.lang }}">
+<head>
+{% render 'partials/head', head: head %}
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="visually-hidden-focusable" href="#contenu">Aller au contenu</a>
+  <header class="border-bottom">
+    <nav class="container navbar navbar-expand" aria-label="Navigation principale">
+      <a class="navbar-brand" href="/">{{ head.siteName }}</a>
+      <ul class="navbar-nav flex-wrap me-auto">
+        {%- for n in nav %}<li class="nav-item"><a class="nav-link{% if n.id == page.id %} active{% endif %}" {% if n.id == page.id %}aria-current="page"{% endif %} href="{% if n.slug == homeSlug %}/{% else %}/{{ n.slug }}{% endif %}">{{ n.title }}</a></li>{% endfor %}
+      </ul>
+      <form class="d-flex" role="search" action="/recherche"><input class="form-control form-control-sm" type="search" name="q" value="{{ q }}" aria-label="Rechercher sur le site" placeholder="Rechercher"></form>
+    </nav>
+  </header>
+  <main id="contenu" class="container py-4">{% block content %}{% endblock %}</main>
+  <footer class="border-top py-4 text-secondary small"><div class="container">{{ head.siteName }}{% if head.modified %} · Page mise à jour le <time datetime="{{ head.modified }}">{{ head.modified | date: '%d/%m/%Y' }}</time>{% endif %}</div></footer>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/assets/site.js"></script>
+{% render 'partials/preview', preview: preview %}
+</body>
+</html>

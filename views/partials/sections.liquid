@@ -1,0 +1,6 @@
+{%- for s in sections %}
+<section class="cms-section" id="section-{{ s.id }}">
+  {%- if s.title != '' %}<h2>{{ s.title }}</h2>{% endif %}
+  {%- for c in s.contents %}{% render 'partials/content', c: c %}{% endfor %}
+</section>
+{%- endfor %}

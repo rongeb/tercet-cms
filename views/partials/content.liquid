@@ -1,0 +1,14 @@
+{%- assign tag = 'div' -%}{%- if c.type == 'blog' or c.author != '' -%}{%- assign tag = 'article' -%}{%- endif -%}
+<{{ tag }} class="cms-content cms-{{ c.type }} mb-4" id="contenu-{{ c.id }}">
+  {%- if c.title != '' and c.type != 'content' %}<h3>{% if c.shortcut %}<a href="{{ c.shortcut }}">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}</h3>{% endif %}
+  {%- if c.subtitle != '' and c.type != 'content' %}<p class="text-secondary">{{ c.subtitle }}</p>{% endif %}
+  {%- if tag == 'article' %}
+  <p class="small text-secondary">{% if c.author != '' %}Par {{ c.author }}, {% endif %}<time datetime="{{ c.created_at | date: '%Y-%m-%d' }}">{{ c.created_at | date: '%d/%m/%Y' }}</time>{% if c.themes != '' %} · {{ c.themes }}{% endif %}</p>
+  {%- endif %}
+  {%- if c.image != '' %}<img class="img-fluid mb-3" src="{{ c.image }}" alt="{{ c.title }}" loading="lazy">{% endif %}
+  {%- if c.gps.size > 0 %}<div class="cms-map mb-3" data-points="{{ c.gps | json }}"></div>{% endif %}
+  <div class="cms-html">{{ c.html | raw }}</div>
+  {%- if c.image2 != '' %}<img class="img-fluid my-3" src="{{ c.image2 }}" alt="" loading="lazy">{% endif %}
+  {%- if c.text1 != '' %}<p>{{ c.text1 }}</p>{% endif %}{% if c.text2 != '' %}<p>{{ c.text2 }}</p>{% endif %}{% if c.text3 != '' %}<p>{{ c.text3 }}</p>{% endif %}
+  {%- if c.shortcut and c.title == '' %}<p><a href="{{ c.shortcut }}">Voir la page « {{ c.shortcutPage }} »</a></p>{% endif %}
+</{{ tag }}>
