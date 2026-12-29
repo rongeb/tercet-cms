@@ -171,7 +171,7 @@ export async function seoRoutes(instance: FastifyInstance) {
       } }
     } catch (error) {
       if (!(error instanceof AiError)) throw error
-      request.log.warn({ reason: error.reason, detail: (error.cause as Error | undefined)?.message }, 'aide IA')
+      request.log.warn({ reason: error.reason, detail: (error.cause as Error | undefined)?.message }, 'AI assistance failed')
       throw new HttpError(502, msg(`ai.${error.reason}`))
     }
   })

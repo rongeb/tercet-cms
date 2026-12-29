@@ -42,24 +42,24 @@ export async function siteRoutes(instance: FastifyInstance) {
     return known.includes(entry.etag.replace(/^W\//, '')) ? reply.status(304).send() : reply.send(entry.body)
   }
 
-  const querystring = texts('envoye')
-  app.get('/', { schema: { querystring } }, (request, reply) => show(request, reply, request.query.envoye, '/', () => firstPage(db, null)))
+  const querystring = texts('sent')
+  app.get('/', { schema: { querystring } }, (request, reply) => show(request, reply, request.query.sent, '/', () => firstPage(db, null)))
   app.get('/:slug', { schema: { params: SlugParams, querystring } }, (request, reply) =>
-    show(request, reply, request.query.envoye, `/${request.params.slug}`, () => findPage(db, request.params.slug, null)))
+    show(request, reply, request.query.sent, `/${request.params.slug}`, () => findPage(db, request.params.slug, null)))
 
-  for (const [path, kind] of [['contact', 'contact'], ['commentaire', 'comment']] as [string, FormKind][]) {
-    app.post(`/:slug/${path}`, { schema: { params: SlugParams, body: VisitorBody }, preHandler: app.limit({ max: 10, timeWindow: '10 minutes' }) }, async (request, reply) => {
+  for (const kind of ['contact', 'comment'] as FormKind[]) {
+    app.post(`/:slug/${kind}`, { schema: { params: SlugParams, body: VisitorBody }, preHandler: app.limit({ max: 10, timeWindow: '10 minutes' }) }, async (request, reply) => {
       const page = visible(await findPage(db, request.params.slug, null))
       const result = await submitVisitorForm(app, page, kind, request.body)
-      if (result.ok) return reply.redirect(`/${page.slug}?envoye=${kind}#formulaire`, 303)
+      if (result.ok) return reply.redirect(`/${page.slug}?sent=${kind}#form`, 303)
       return fresh(reply, page, { formKind: kind, formErrors: result.errors, formValues: result.values }, 422)
     })
   }
 
-  app.get('/recherche', { schema: { querystring: texts('q') }, preHandler: app.limit({ max: 30, timeWindow: '1 minute' }) }, async (request, reply) => {
+  app.get('/search', { schema: { querystring: texts('q') }, preHandler: app.limit({ max: 30, timeWindow: '1 minute' }) }, async (request, reply) => {
     const q = (request.query.q ?? '').slice(0, 200)
     const results = (await search(db, q, { kind: 'public' })).map((r) => ({ title: r.title || r.page_title, page: r.page_title, slug: r.slug, extract: excerpt(toText(r.html), q) }))
     const settings = await loadSettings(db)
-    return reply.html('site/search', { q, results, nav: await navigation(db, null), head: { lang: settings.lang, title: `Recherche – ${settings.site_name}`, siteName: settings.site_name, robots: 'noindex, follow' } })
+    return reply.html('site/search', { q, results, nav: await navigation(db, null), head: { lang: settings.lang, title: `Search – ${settings.site_name}`, siteName: settings.site_name, robots: 'noindex, follow' } })
   })
 }

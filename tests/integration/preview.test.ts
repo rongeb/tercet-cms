@@ -28,14 +28,14 @@ describe('aperçu avant enregistrement', () => {
     expect(res.body).toContain('Texte en préparation')
     expect(res.body).not.toContain('Texte publié')
     expect(res.body).toContain('noindex, nofollow')
-    expect(res.body).toContain('Aperçu')
+    expect(res.body).toContain('Preview')
     expect(res.headers['cache-control']).toBe('no-store')
     expect(await snapshot()).toEqual(before)
     expect((await ctx.db.one('SELECT count(*)::int AS n FROM audit_log'))!.n).toBe(audit)
     const seen = (await ctx.visitor().get('/enligne')).body
     expect(seen).toContain('Texte publié')
     expect(seen).not.toContain('en préparation')
-    expect(seen).not.toContain('Aperçu')
+    expect(seen).not.toContain('Preview')
   })
   it('montre un contenu et une page pas encore créés', async () => {
     const before = await snapshot()

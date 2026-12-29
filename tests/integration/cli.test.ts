@@ -40,12 +40,12 @@ afterAll(async () => {
 it('explique chaque échec de connexion, sans montrer le mot de passe', async () => {
   const raw = at((u) => { u.username = account; u.password = 'XX' }).replace('XX', SECRET)
   const cases: [string, RegExp][] = [
-    ['', /DATABASE_URL est absent/],
-    [raw, /illisible ou coupée[\s\S]*%23/],
-    [at((u) => { u.port = '1' }), /Aucun PostgreSQL ne répond sur 127\.0\.0\.1:1/],
-    [at((u) => { u.hostname = 'introuvable.invalid' }), /Serveur introuvable : introuvable\.invalid/],
-    [at((u) => { u.username = account; u.password = 'mauvais' }), /Mot de passe refusé pour le compte/],
-    [at((u) => { u.username = account; u.password = encodeURIComponent(SECRET) }), /n'a pas les droits/],
+    ['', /DATABASE_URL is missing/],
+    [raw, /unreadable or cut off[\s\S]*%23/],
+    [at((u) => { u.port = '1' }), /No PostgreSQL answers on 127\.0\.0\.1:1/],
+    [at((u) => { u.hostname = 'introuvable.invalid' }), /Server not found: introuvable\.invalid/],
+    [at((u) => { u.username = account; u.password = 'mauvais' }), /Password refused for the account/],
+    [at((u) => { u.username = account; u.password = encodeURIComponent(SECRET) }), /is not allowed to create/],
   ]
   for (const [url, expected] of cases) {
     const { code, text } = await cli(url)
@@ -57,29 +57,29 @@ it('explique chaque échec de connexion, sans montrer le mot de passe', async ()
 }, 40_000)
 
 it('annonce la connexion, crée la base, puis ne change plus rien', async () => {
-  expect((await cli(at(() => {}), 'create-admin', 'essai')).text).toMatch(/n'existe pas.*db:init/)
+  expect((await cli(at(() => {}), 'create-admin', 'essai')).text).toMatch(/does not exist.*db:init/)
   const first = await cli(at(() => {}))
-  expect(first.text).toMatch(/Base créée\s+Connexion réussie : PostgreSQL \d+.*base « t_cli_.*\s+Tables et données/)
+  expect(first.text).toMatch(/Database created\s+Connected: PostgreSQL \d+.*database “t_cli_.*\s+Tables and site data/)
   expect(first.code).toBe(0)
-  expect(await readdir(join(dir, 'filesbank'))).toContain('demo-carrousel-1.jpg')
-  expect((await cli(at(() => {}))).text).toMatch(/Connexion réussie[\s\S]*déjà initialisée/)
-  expect((await cli(at(() => {}), 'create-admin', 'essai')).text).toMatch(/Mot de passe provisoire/)
+  expect(await readdir(join(dir, 'filesbank'))).toContain('demo-carousel-1.jpg')
+  expect((await cli(at(() => {}))).text).toMatch(/Connected[\s\S]*already initialised/)
+  expect((await cli(at(() => {}), 'create-admin', 'essai')).text).toMatch(/Temporary password/)
 }, 40_000)
 
 it('redonne l’accès à un administrateur existant et ferme ses sessions', async () => {
   const url = at(() => {})
   await cli(url)
   const create = (...args: string[]) => cli(url, 'create-admin', ...args)
-  const first = /provisoire : (\S+)/.exec((await create('perdu')).text)![1]!
+  const first = /Temporary password: (\S+)/.exec((await create('perdu')).text)![1]!
   const db = connect(url)
   try {
     await db.run("UPDATE users SET role = 'user', must_change_password = false WHERE username = 'perdu'")
     await db.run("INSERT INTO sessions SELECT '\\x01', '{}', id, NULL, now() + interval '1 hour' FROM users WHERE username = 'perdu'")
     const again = await create('PERDU')
-    expect([again.code, /provisoire : (\S+)/.exec(again.text)![1] === first]).toEqual([0, false])
+    expect([again.code, /Temporary password: (\S+)/.exec(again.text)![1] === first]).toEqual([0, false])
     expect(await db.rows("SELECT role, must_change_password FROM users WHERE lower(username) = 'perdu'")).toEqual([{ role: 'admin', must_change_password: true }])
     expect(await db.rows('SELECT 1 FROM sessions')).toEqual([])
     const refused = await create('ab')
-    expect([refused.code, refused.text.includes('Usage : npm run admin:create')]).toEqual([1, true])
+    expect([refused.code, refused.text.includes('Usage: npm run admin:create')]).toEqual([1, true])
   } finally { await db.close() }
 }, 40_000)

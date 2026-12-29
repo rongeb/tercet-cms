@@ -97,7 +97,7 @@ async function storeBmp(dir: string, filename: string, data: Buffer): Promise<St
   let png: Buffer
   try {
     const image = decodeBmp(data)
-    if (!image) throw new Error('BMP invalide')
+    if (!image) throw new Error('Invalid BMP')
     png = await sharp(image.data, { raw: { width: image.width, height: image.height, channels: 4 }, limitInputPixels: MAX_PIXELS }).png().toBuffer()
   } catch {
     throw new UploadError(msg('upload.unreadable'))

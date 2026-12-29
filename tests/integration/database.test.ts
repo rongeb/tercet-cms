@@ -57,7 +57,7 @@ it('ne fournit que du HTML déjà propre et des images présentes', async () => 
   const files = await db.rows('SELECT name, thumbnail, size::int FROM files')
   const images = await db.rows("SELECT image FROM contents WHERE image <> ''")
   const cited = [...rows.map((r) => r.html), ...images.map((r) => `${r.image}"`)].flatMap((text) => [...text.matchAll(/\/filesbank\/([^"]+)/g)].map((m) => m[1]))
-  expect(cited).toContain('demo-carrousel-1.jpg')
+  expect(cited).toContain('demo-carousel-1.jpg')
   expect(files.map((f) => f.name)).toEqual(expect.arrayContaining(cited))
   for (const f of files) {
     expect((await stat(join(DATABASE_DIR, 'filesbank', f.name))).size).toBe(f.size)
@@ -70,27 +70,27 @@ it('affiche le site fourni', async () => {
   try {
     const res = await app.inject('/')
     expect(res.statusCode).toBe(200)
-    expect(res.body).toContain('Bienvenue sur votre site')
-    expect(res.body).toContain('Catégorie A')
-    expect(res.body).toContain('href="/actualites"')
+    expect(res.body).toContain('Welcome to your website')
+    expect(res.body).toContain('Category A')
+    expect(res.body).toContain('href="/news"')
     // Every file the home page asks for exists, and none comes from another site.
     const used = [...res.body.matchAll(/<(?:script|link rel="(?:stylesheet|icon)"|img)[^>]*? (?:src|href)="([^"]+)"/g)].map((m) => m[1]!).filter((u) => !u.startsWith('data:') && !u.startsWith('/filesbank/'))
     expect(used.length).toBeGreaterThan(6)
     for (const u of used) expect([u, u.startsWith('/') ? (await app.inject(u)).statusCode : 'externe']).toEqual([u, 200])
-    const news = await app.inject('/actualites')
+    const news = await app.inject('/news')
     expect(news.statusCode).toBe(200)
-    expect(news.body.match(/ Exemple<\/strong>/g)).toHaveLength(2)
-    expect(news.body).not.toContain('Alex Exemple')
+    expect(news.body.match(/ Example<\/strong>/g)).toHaveLength(2)
+    expect(news.body).not.toContain('Alex Example')
     // The welcome page cannot be read without a validated account, and the space's token is not public.
     const space = (await db.one('SELECT token FROM spaces'))!
     expect(space.token).toMatch(/^[0-9a-f]{64}$/)
-    expect((await app.inject('/bienvenue')).statusCode).toBe(404)
-    expect((await app.inject('/espace/page/bienvenue')).body).not.toContain('Bienvenue dans votre espace')
-    for (const { body } of [res, news, await app.inject('/sitemap.xml'), await app.inject('/llms.txt'), await app.inject('/api/pages')]) expect(body).not.toMatch(new RegExp(`${space.token}|bienvenue"|/bienvenue`))
+    expect((await app.inject('/welcome')).statusCode).toBe(404)
+    expect((await app.inject('/portal/page/welcome')).body).not.toContain('Welcome to your client portal')
+    for (const { body } of [res, news, await app.inject('/sitemap.xml'), await app.inject('/llms.txt'), await app.inject('/api/pages')]) expect(body).not.toMatch(new RegExp(`${space.token}|welcome"|/welcome`))
     // With a validated account, it is the first page displayed.
     await db.run("INSERT INTO members (space_id, email, password_hash, validated) VALUES (1, 'client@example.com', $1, true)", [await hashPassword(PASSWORD)])
     const member = new Client(app)
     expect((await member.loginMember(space.token, 'client@example.com')).statusCode).toBe(303)
-    expect((await member.get('/espace/accueil')).body).toContain('Bienvenue dans votre espace privé')
+    expect((await member.get('/portal/home')).body).toContain('Welcome to your client portal')
   } finally { await app.close() }
 })

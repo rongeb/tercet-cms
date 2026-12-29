@@ -20,19 +20,19 @@ export function parseMessage(text: string): Message {
 }
 
 type Tree = { [key: string]: Tree | string }
-const LOCALE = JSON.parse(readFileSync(resolve(ROOT, 'locales/fr.json'), 'utf8')) as Tree
-const FR = LOCALE.errors as Tree
+const LOCALE = JSON.parse(readFileSync(resolve(ROOT, 'locales/en.json'), 'utf8')) as Tree
+const ERRORS = LOCALE.errors as Tree
 
-/** French text of a message, for the extranet and the public site, which remain in French. */
-export function french(text: string): string {
+/** English text of a message, for the client portals and the public site, which are in English. */
+export function siteText(text: string): string {
   const match = CODE.exec(text)
-  const found = match && match[1]!.split('.').reduce<Tree | string | undefined>((node, key) => (typeof node === 'object' ? node[key] : undefined), FR)
+  const found = match && match[1]!.split('.').reduce<Tree | string | undefined>((node, key) => (typeof node === 'object' ? node[key] : undefined), ERRORS)
   if (typeof found !== 'string') return text
   const params = match![2] ? (JSON.parse(match![2]) as Params) : {}
   return found.replace(/\{(\w+)\}/g, (all, key: string) => String(params[key] ?? all))
 }
-export const frenchLabel = (path: string): string => {
+export const siteLabel = (path: string): string => {
   const found = path.split('.').reduce<Tree | string | undefined>((node, key) => (typeof node === 'object' ? node[key] : undefined), LOCALE)
   return typeof found === 'string' ? found : path
 }
-export const frenchAll = (errors: Record<string, string>) => Object.fromEntries(Object.entries(errors).map(([field, text]) => [field, french(text)]))
+export const siteTexts = (errors: Record<string, string>) => Object.fromEntries(Object.entries(errors).map(([field, text]) => [field, siteText(text)]))

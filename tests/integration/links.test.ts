@@ -15,7 +15,7 @@ it('part d’une copie complète de l’original, sans sa place', async () => {
   expect(form.values).toMatchObject({ type: 'link', source_id: content, title: 'T', subtitle: 'S', html: '<p>Texte</p>', image: '/a.jpg', image2: '/b.jpg', author: 'A', themes: 'x', text1: '1', text2: '2', text3: '3', gps: '45 ; 4 ; Ici' })
   expect(form.values.section_id).not.toBe(section)
   expect(form.values.position).not.toBe(7)
-  expect(form.sourceUrl).toBe(`/copie#contenu-${content}`)
+  expect(form.sourceUrl).toBe(`/copie#content-${content}`)
   for (const id of ['999999', 'x', '99999999999']) {
     const res = await user.api('GET', `/contents/new?type=link&source_id=${id}`)
     expect([res.statusCode, res.json().values.title]).toEqual([200, ''])
@@ -35,11 +35,11 @@ it('mène à l’original seulement si le visiteur peut le voir, et reste indép
   await link({ source_id: secret.content, title: 'Privé' })
   await publishPages(ctx.db, [home.id], '')
   let body = await see('/vitrine')
-  expect(body).toContain(`<a href="/journal#contenu-${blog.content}">À lire &lt;b&gt;</a>`)
-  expect(body).toContain('Voir la page « Journal »')
+  expect(body).toContain(`<a href="/journal#content-${blog.content}">À lire &lt;b&gt;</a>`)
+  expect(body).toContain('See the page “Journal”')
   expect(body).toContain('<h3>Privé</h3>')
   expect(body).not.toContain('reserve')
-  expect(await see('/journal')).toContain(`id="contenu-${blog.content}"`)
+  expect(await see('/journal')).toContain(`id="content-${blog.content}"`)
   expect((await ctx.visitor().get('/api/pages/vitrine')).body).not.toContain('shortcut')
 
   await unpublishPage(ctx.db, blog.id)

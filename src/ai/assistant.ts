@@ -25,5 +25,5 @@ export interface SeoAssistant { suggest(input: SuggestInput): Promise<Suggestion
 export type AiFailure = 'refused' | 'unusable' | 'busy' | 'account' | 'unavailable'
 export class AiError extends Error {
   readonly reason: AiFailure
-  constructor(reason: AiFailure, cause?: unknown) { super(`aide IA : ${reason}`, { cause }); this.reason = reason }
+  constructor(reason: AiFailure, cause?: unknown) { super(`AI assistance: ${reason}`, { cause }); this.reason = reason }
 }

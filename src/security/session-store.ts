@@ -7,7 +7,7 @@ export const ABSOLUTE_MS = 12 * 3600_000
 type Callback = (error?: any, session?: any) => void
 const META = '__fastifySessionMetadata'
 
-const missing = () => Object.assign(new Error("La session n'existe plus ou a changé"), { code: 'ENOENT' })
+const missing = () => Object.assign(new Error('The session no longer exists or has changed'), { code: 'ENOENT' })
 
 function columns(session: any) {
   const started = Number(session.startedAt ?? Date.now())

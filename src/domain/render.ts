@@ -28,7 +28,7 @@ export async function pageView({ db, config }: { db: Queryable; config: Config }
   return {
     template: `${page.scope === 'public' ? 'site' : 'space'}/pages/${template}`,
     modified: lastModified(page, seo, sections), seo, settings, head,
-    data: { page, head, sections: await withShortcuts(db, page, sections), nav, homeSlug: home?.slug, comments, commentTarget: commentTarget(sections), base: page.scope === 'private' ? '/espace/page/' : '/', formToken: issueFormToken(config.SESSION_SECRET), ...extra },
+    data: { page, head, sections: await withShortcuts(db, page, sections), nav, homeSlug: home?.slug, comments, commentTarget: commentTarget(sections), base: page.scope === 'private' ? '/portal/page/' : '/', formToken: issueFormToken(config.SESSION_SECRET), ...extra },
   }
 }
 

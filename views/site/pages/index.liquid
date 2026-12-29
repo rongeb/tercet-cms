@@ -12,21 +12,21 @@
   <link rel="stylesheet" href="/assets/home.css">
 </head>
 <body>
-<a class="visually-hidden-focusable" href="#contenu">Aller au contenu</a>
+<a class="visually-hidden-focusable" href="#content">Skip to content</a>
 {%- for c in top.contents %}{{ c.html | raw }}{% endfor %}
 <header class="home-header">
   <div class="container navbar navbar-expand-lg">
     <a class="navbar-brand fw-bold" href="/">{{ head.siteName }}</a>
     {%- if menu.contents.size > 0 %}
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
-    <nav class="collapse navbar-collapse justify-content-end" id="menu" aria-label="Navigation principale">{% for c in menu.contents %}{{ c.html | raw }}{% endfor %}</nav>
+    <nav class="collapse navbar-collapse justify-content-end" id="menu" aria-label="Main navigation">{% for c in menu.contents %}{{ c.html | raw }}{% endfor %}</nav>
     {%- endif %}
   </div>
 </header>
-<main id="contenu">
+<main id="content">
   {%- if slides.contents.size > 0 %}
-  <div id="accueil" class="position-relative">
-    <div id="carousel" class="carousel slide" role="region" aria-roledescription="carrousel" aria-label="À la une">
+  <div id="home" class="position-relative">
+    <div id="carousel" class="carousel slide" role="region" aria-roledescription="carousel" aria-label="Featured">
       <div class="carousel-inner">
         {%- for c in slides.contents %}
         <div class="carousel-item home-slide{% if forloop.first %} active{% endif %}">
@@ -36,24 +36,24 @@
         {%- endfor %}
       </div>
       {%- if slides.contents.size > 1 %}
-      <button class="carousel-control-prev" type="button" data-bs-target="#carousel" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Image précédente</span></button>
-      <button class="carousel-control-next" type="button" data-bs-target="#carousel" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Image suivante</span></button>
+      <button class="carousel-control-prev" type="button" data-bs-target="#carousel" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Previous image</span></button>
+      <button class="carousel-control-next" type="button" data-bs-target="#carousel" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next image</span></button>
       {%- endif %}
     </div>
     {%- if slides.contents.size > 1 %}<button class="btn btn-sm btn-dark home-pause" type="button" id="carousel-pause" hidden></button>{% endif %}
   </div>
   {%- endif %}
   {%- if about %}
-  <section class="home-section" id="presentation"><div class="container">{{ about.html | raw }}</div></section>
+  <section class="home-section" id="about"><div class="container">{{ about.html | raw }}</div></section>
   {%- endif %}
   {%- if gallery.contents.size > 0 %}
-  <section class="home-section" id="galerie"><div class="container">
+  <section class="home-section" id="gallery"><div class="container">
     {%- assign categories = '' | split: ',' -%}
     {%- for c in gallery.contents %}{% if c.position > 1 %}{% assign categories = categories | push: c.subtitle %}{% else %}{{ c.html | raw }}{% endif %}{% endfor %}
     {%- assign categories = categories | uniq %}
     {%- if categories.size > 1 %}
-    <div class="d-flex flex-wrap gap-2 mb-4" id="gallery-filters" role="group" aria-label="Filtrer les images" hidden>
-      <button class="btn btn-outline-dark" type="button" value="" aria-pressed="true">Toutes les images</button>
+    <div class="d-flex flex-wrap gap-2 mb-4" id="gallery-filters" role="group" aria-label="Filter the images" hidden>
+      <button class="btn btn-outline-dark" type="button" value="" aria-pressed="true">All images</button>
       {%- for name in categories %}{% if name != '' %}<button class="btn btn-outline-dark" type="button" value="{{ name }}" aria-pressed="false">{{ name }}</button>{% endif %}{% endfor %}
     </div>
     {%- endif %}
@@ -80,17 +80,17 @@
   </section>
   {%- endif %}
   {%- if map %}
-  <div id="carte">{{ map.html | raw }}{% if map.gps.size > 0 %}<div class="cms-map home-map" data-points="{{ map.gps | json }}"></div>{% endif %}</div>
+  <div id="map">{{ map.html | raw }}{% if map.gps.size > 0 %}<div class="cms-map home-map" data-points="{{ map.gps | json }}"></div>{% endif %}</div>
   {%- endif %}
 </main>
 <footer class="py-4 text-center border-top">
-  {%- if legal %}<button type="button" class="btn btn-link" id="legal-open">Mentions légales</button>{% endif %}
+  {%- if legal %}<button type="button" class="btn btn-link" id="legal-open">Legal notice</button>{% endif %}
 </footer>
 {%- if legal %}
-<dialog class="home-dialog" id="legal" aria-label="Mentions légales">{{ legal.html | raw }}<p class="text-end mb-0"><button type="button" class="btn btn-dark" data-close>Fermer</button></p></dialog>
+<dialog class="home-dialog" id="legal" aria-label="Legal notice">{{ legal.html | raw }}<p class="text-end mb-0"><button type="button" class="btn btn-dark" data-close>Close</button></p></dialog>
 {%- endif %}
 {%- if gallery.contents.size > 0 %}
-<dialog class="home-dialog" id="viewer" aria-labelledby="viewer-title"><h2 class="h5" id="viewer-title"></h2><img src="data:," alt=""><p class="text-end mt-3 mb-0"><button type="button" class="btn btn-dark" data-close>Fermer</button></p></dialog>
+<dialog class="home-dialog" id="viewer" aria-labelledby="viewer-title"><h2 class="h5" id="viewer-title"></h2><img src="data:," alt=""><p class="text-end mt-3 mb-0"><button type="button" class="btn btn-dark" data-close>Close</button></p></dialog>
 {%- endif %}
 <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="/vendor/leaflet/leaflet.js"></script>

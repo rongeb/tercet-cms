@@ -16,7 +16,7 @@ import { PageCache } from './cache.ts'
 import { ROOT, type Config, type Locale } from './config.ts'
 import { fromPool, poolOptions, type Db, type Row } from './db.ts'
 import { createMailer, type Mailer } from './mailer.ts'
-import { french, msg, parseMessage } from './messages.ts'
+import { msg, parseMessage, siteText } from './messages.ts'
 import { FRAME_SOURCES } from './security/html.ts'
 import { identityProviders, type Attempt, type IdentityProviders, type ProviderKey } from './security/identity.ts'
 import { IDLE_MS, PgSessionStore } from './security/session-store.ts'
@@ -96,13 +96,13 @@ export async function buildApp({ config, mail, limits, assistant, issuers, onRou
   app.decorate('mail', mail ?? createMailer(config))
   app.decorate('liquid', createEngine(config.NODE_ENV === 'production'))
   app.decorate('limits', { requests: 600, login: 5, formMinAgeMs: 2_000, ...limits })
-  const pageCache = new PageCache({ enabled: config.pageCache, dir: config.CACHE_DIR, onError: (error) => app.log.warn({ err: error }, 'cache des pages : les pages concernées sont recalculées') })
+  const pageCache = new PageCache({ enabled: config.pageCache, dir: config.CACHE_DIR, onError: (error) => app.log.warn({ err: error }, 'page cache: the affected pages are recomputed') })
   app.decorate('pageCache', pageCache)
   if (config.pageCache) {
     await pageCache.open()
     const stop = db.listen('site_changed', { notify: () => pageCache.flush(), state: (connected) => {
       pageCache.setConnected(connected)
-      if (!connected) app.log.warn('annonces PostgreSQL interrompues : le cache des pages est suspendu')
+      if (!connected) app.log.warn('PostgreSQL notifications interrupted: the page cache is suspended')
     } })
     app.addHook('onClose', async () => { await stop(); await pageCache.close() })
   }
@@ -184,13 +184,15 @@ export async function buildApp({ config, mail, limits, assistant, issuers, onRou
 
   app.setErrorHandler((error: Error & { statusCode?: number; code?: string }, request, reply) => {
     const status = error.statusCode && error.statusCode >= 400 ? error.statusCode : 500
-    if (status >= 500) request.log.error({ err: error }, 'erreur interne')
+    if (status >= 500) request.log.error({ err: error }, 'internal error')
     const message = error instanceof HttpError ? error.message
       : msg(status === 429 ? 'tooManyRequests' : status === 403 ? 'csrf' : status === 413 ? 'tooLarge' : status >= 500 ? 'server' : 'request')
     reply.status(status)
     if (isAdminApi(request)) return reply.send({ error: parseMessage(message) })
-    if (wantsJson(request)) return reply.send({ error: french(message) })
-    return app.liquid.renderFile('error', { head: { title: 'Erreur', robots: 'noindex' }, status, message: french(message) }).then((body) => reply.type('text/html; charset=utf-8').send(body))
+    if (wantsJson(request)) return reply.send({ error: siteText(message) })
+    // A visitor looks for a page; the back office and the API speak of an item.
+    const shown = message === msg('notFound') ? 'This page does not exist' : siteText(message)
+    return app.liquid.renderFile('error', { head: { title: 'Error', robots: 'noindex' }, status, message: shown }).then((body) => reply.type('text/html; charset=utf-8').send(body))
   })
   app.setNotFoundHandler({ preHandler: app.limit({ max: 60, timeWindow: '1 minute' }) }, () => { throw notFound() })
 
@@ -256,14 +258,14 @@ export async function buildApp({ config, mail, limits, assistant, issuers, onRou
     })
     await scope.register(adminApi, { prefix: '/admin/api' })
     await scope.register(adminShell, { prefix: '/admin' })
-    await scope.register(spaceRoutes, { prefix: '/espace' })
+    await scope.register(spaceRoutes, { prefix: '/portal' })
     await scope.register(apiRoutes, { prefix: '/api' })
   })
 
   const timer = setInterval(() => {
     Promise.all([store.purge(), db.run('DELETE FROM password_resets WHERE expires_at < now()'),
       ...(app.identity.size ? [db.run('DELETE FROM user_invitations WHERE expires_at < now()')] : [])])
-      .catch((error) => app.log.error({ err: error }, 'purge des sessions'))
+      .catch((error) => app.log.error({ err: error }, 'failed to purge expired data'))
   }, 15 * 60_000)
   timer.unref()
   app.addHook('onClose', async () => { clearInterval(timer) })

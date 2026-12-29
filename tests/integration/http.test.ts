@@ -44,7 +44,7 @@ describe('réponses d’erreur', () => {
 })
 
 describe('en-têtes de sécurité', () => {
-  it.each(['/index', '/absente', '/api/pages', '/admin/login', '/admin/api/session', '/espace', '/assets/site.css'])('sont présents sur %s', async (url) => {
+  it.each(['/index', '/absente', '/api/pages', '/admin/login', '/admin/api/session', '/portal', '/assets/site.css'])('sont présents sur %s', async (url) => {
     const { headers } = await get(url)
     expect(headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': expect.stringContaining('camera=()') })
     const csp = String(headers['content-security-policy'])
@@ -54,7 +54,7 @@ describe('en-têtes de sécurité', () => {
     expect(headers['strict-transport-security']).toBeUndefined()
   })
   it('gardent l’extranet et les réponses personnelles hors des moteurs et des caches', async () => {
-    const login = await get('/espace')
+    const login = await get('/portal')
     expect([login.headers['x-robots-tag'], login.headers['cache-control']]).toEqual(['noindex, nofollow', 'no-store'])
     expect((await get('/admin/api/session')).headers['cache-control']).toBe('no-store')
   })

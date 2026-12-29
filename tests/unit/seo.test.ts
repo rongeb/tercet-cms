@@ -89,5 +89,6 @@ describe('Liquid', () => {
   it('échappe toute valeur', async () => expect(await engine.parseAndRender('{{ v }}', { v: '<script>"' })).toBe('&lt;script&gt;&#34;'))
   it("n'interprète pas un contenu saisi", async () => expect(await engine.parseAndRender('{{ v | raw }}', { v: '{{ secret }}', secret: 'X' })).toBe('{{ secret }}'))
   it("n'accède pas aux prototypes", async () => expect(await engine.parseAndRender('{{ v.constructor }}{{ v.__proto__ }}', { v: {} })).toBe(''))
+  it('écrit les dates en anglais, quelle que soit la langue du serveur', async () => expect(await engine.parseAndRender("{{ '2026-12-29T12:00:00Z' | date: '%-d %B %Y' }}")).toBe('29 December 2026'))
   it('refuse un chemin hors du dossier des vues', async () => { await expect(engine.renderFile('../package.json')).rejects.toThrow() })
 })

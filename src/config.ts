@@ -17,15 +17,15 @@ const env = <S extends TSchema, T = Static<S>>(schema: S, { by = '', then, test,
 const list = env(Type.String(), { then: (v) => v.split(',').map((s) => s.trim()).filter(Boolean) })
 const optional = env(Type.String(), { then: (v) => v || undefined })
 
-const flag = env(oneOf(['true', 'false']), { by: 'false', then: (v) => v === 'true', error: 'true ou false attendu' })
+const flag = env(oneOf(['true', 'false']), { by: 'false', then: (v) => v === 'true', error: 'true or false expected' })
 
 const variables = {
   NODE_ENV: env(oneOf(['development', 'test', 'production']), { by: 'production' }),
   HOST: env(Type.String(), { by: '127.0.0.1' }),
   PORT: env(Type.Integer({ minimum: 0, maximum: 65_535 }), { by: 3000 }),
-  PUBLIC_URL: env(Type.String(), { then: (v) => v.replace(/\/+$/, ''), test: (v) => URL.canParse(v) && /^https?:\/\//.test(v), error: 'adresse http:// ou https:// attendue' }),
+  PUBLIC_URL: env(Type.String(), { then: (v) => v.replace(/\/+$/, ''), test: (v) => URL.canParse(v) && /^https?:\/\//.test(v), error: 'http:// or https:// address expected' }),
   DATABASE_URL: env(Type.String({ minLength: 1 })),
-  SESSION_SECRET: env(Type.String({ minLength: 32 }), { error: 'SESSION_SECRET doit contenir au moins 32 caractères' }),
+  SESSION_SECRET: env(Type.String({ minLength: 32 }), { error: 'SESSION_SECRET must contain at least 32 characters' }),
   TRUST_PROXY: list,
   SMTP_URL: optional,
   MAIL_FROM: optional,
@@ -44,7 +44,7 @@ const variables = {
   MICROSOFT_LOGIN_ENABLED: flag,
   MICROSOFT_CLIENT_ID: optional,
   MICROSOFT_CLIENT_SECRET: optional,
-  MICROSOFT_TENANT: env(Type.String({ pattern: '^[A-Za-z0-9.-]+$' }), { by: 'common', error: 'common, organizations, consumers, ou identifiant du locataire' }),
+  MICROSOFT_TENANT: env(Type.String({ pattern: '^[A-Za-z0-9.-]+$' }), { by: 'common', error: 'common, organizations, consumers, or a tenant ID' }),
   /** Empty: the "cache" folder of STORAGE_DIR. */
   CACHE_DIR: env(Type.String()),
   STORAGE_DIR: env(Type.String(), { by: resolve(ROOT, 'storage') }),
@@ -56,15 +56,15 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   const parsed = checkAll(variables, source)
   if (!parsed.ok) {
     // Values are never displayed: they may contain secrets.
-    throw new Error(`Configuration invalide :\n${Object.entries(parsed.errors).map(([name, text]) => `- ${name} : ${text}`).join('\n')}`)
+    throw new Error(`Invalid configuration:\n${Object.entries(parsed.errors).map(([name, text]) => `- ${name}: ${text}`).join('\n')}`)
   }
   const { PAGE_CACHE, ...config } = parsed.values
   const secure = config.PUBLIC_URL.startsWith('https://')
   if (config.NODE_ENV === 'production' && !secure) {
-    throw new Error('Configuration invalide :\n- PUBLIC_URL doit être en https:// en production')
+    throw new Error('Invalid configuration:\n- PUBLIC_URL must use https:// in production')
   }
   for (const name of ['GOOGLE', 'MICROSOFT'] as const) {
-    if (config[`${name}_LOGIN_ENABLED`] && !(config[`${name}_CLIENT_ID`] && config[`${name}_CLIENT_SECRET`])) throw new Error(`Configuration invalide :\n- ${name}_LOGIN_ENABLED=true exige ${name}_CLIENT_ID et ${name}_CLIENT_SECRET`)
+    if (config[`${name}_LOGIN_ENABLED`] && !(config[`${name}_CLIENT_ID`] && config[`${name}_CLIENT_SECRET`])) throw new Error(`Invalid configuration:\n- ${name}_LOGIN_ENABLED=true requires ${name}_CLIENT_ID and ${name}_CLIENT_SECRET`)
   }
   return { ...config, CACHE_DIR: config.CACHE_DIR || resolve(config.STORAGE_DIR, 'cache'), secure, pageCache: PAGE_CACHE ? PAGE_CACHE === 'on' : config.NODE_ENV === 'production' }
 }

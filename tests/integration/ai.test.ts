@@ -44,7 +44,7 @@ describe('aide par IA', () => {
     expect(suggestion).toMatchObject({ title: 'Cave ouverte', faq: [{ question: 'Q ?', answer: 'R' }], advice: ['Ajoutez un tarif'] })
     expect(suggestion.description.length).toBeLessThanOrEqual(500)
     expect(await ctx.db.one('SELECT 1 FROM page_seo')).toBeUndefined()
-    expect(asked[0]).toMatchObject({ lang: 'fr', editorLang: 'en', pageTitle: 'Cave' })
+    expect(asked[0]).toMatchObject({ lang: 'en', editorLang: 'en', pageTitle: 'Cave' })
     expect(asked[0]!.text).toContain('Visite de la cave')
     expect(JSON.stringify(asked[0])).not.toMatch(/confidentiel|redac|chef/)
   })

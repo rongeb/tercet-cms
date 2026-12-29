@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { LOCALES, ROOT } from '../../src/config.ts'
 import { CONTENT_TYPES, RESOURCES } from '../../src/domain/resources.ts'
-import { french, frenchLabel, msg, parseMessage } from '../../src/messages.ts'
+import { siteText, siteLabel, msg, parseMessage } from '../../src/messages.ts'
 
 type Tree = { [key: string]: Tree | string }
 const read = (name: string) => JSON.parse(readFileSync(resolve(ROOT, `locales/${name}.json`), 'utf8')) as Tree
@@ -56,9 +56,9 @@ describe('messages', () => {
     expect(parseMessage(msg('max', { max: 12 }))).toEqual({ code: 'max', params: { max: 12 } })
     expect(parseMessage('Invalid input: expected string')).toEqual({ code: 'invalid' })
   })
-  it('sont lisibles en français sur l’extranet', () => {
-    expect(french(msg('password.short', { min: 12 }))).toBe('Le mot de passe doit contenir au moins 12 caractères')
-    expect(french('Texte déjà rédigé')).toBe('Texte déjà rédigé')
-    expect(frenchLabel('resources.members.fields.first_name')).toBe('Prénom')
+  it('sont lisibles en anglais sur l’extranet', () => {
+    expect(siteText(msg('password.short', { min: 12 }))).toBe('The password must have at least 12 characters')
+    expect(siteText('Texte déjà rédigé')).toBe('Texte déjà rédigé')
+    expect(siteLabel('resources.members.fields.first_name')).toBe('First name')
   })
 })

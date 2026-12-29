@@ -12,7 +12,7 @@ const config = loadConfig()
 const app = await buildApp({ config })
 // Signal or unexpected error: requests in progress finish, but none can delay the shutdown beyond STOP_MS.
 closeWithGrace({ delay: STOP_MS, logger: app.log }, async ({ err }) => {
-  if (err) app.log.error({ err }, 'arrêt après une erreur imprévue')
+  if (err) app.log.error({ err }, 'shutting down after an unexpected error')
   await app.close()
 })
 
@@ -23,7 +23,7 @@ try {
   if (warning) app.log.warn(warning)
   await app.listen({ host: config.HOST, port: config.PORT })
 } catch (error) {
-  app.log.fatal({ err: error }, 'démarrage impossible')
+  app.log.fatal({ err: error }, 'startup failed')
   await app.close()
   process.exit(1)
 }

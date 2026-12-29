@@ -76,7 +76,7 @@ export class Client {
     return this.send({ method: 'POST', url, payload, headers: { 'content-type': `multipart/form-data; boundary=${b}` } })
   }
   async login(username: string, password = PASSWORD) { await this.api('GET', '/session'); return this.api('POST', '/login', { username, password }) }
-  async loginMember(token: string, email: string, password = PASSWORD) { await this.get(`/espace?myspace=${token}`); const r = await this.post('/espace/connexion', { myspace: token, email, password }); if (r.statusCode === 303) await this.get('/espace/mes-informations'); return r }
+  async loginMember(token: string, email: string, password = PASSWORD) { await this.get(`/portal?myspace=${token}`); const r = await this.post('/portal/login', { myspace: token, email, password }); if (r.statusCode === 303) await this.get('/portal/my-details'); return r }
 }
 
 export const add = async (db: Db, table: string, row: Row): Promise<number> => {

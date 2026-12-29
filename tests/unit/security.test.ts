@@ -163,15 +163,15 @@ describe('configuration', () => {
     // When disabled, a half-configured provider does not prevent startup.
     expect(active({ GOOGLE_CLIENT_ID: 'a' })).toEqual([])
     expect(() => active({ MICROSOFT_LOGIN_ENABLED: 'true' })).toThrow(/MICROSOFT_CLIENT_ID/)
-    expect(() => active({ ...ids, GOOGLE_LOGIN_ENABLED: 'oui' })).toThrow(/GOOGLE_LOGIN_ENABLED : true ou false/)
+    expect(() => active({ ...ids, GOOGLE_LOGIN_ENABLED: 'oui' })).toThrow(/GOOGLE_LOGIN_ENABLED: true or false/)
   })
   it("signale chaque réglage qui empêche l'envoi d'e-mails", () => {
     const smtp = { SMTP_URL: 'smtp://u:secret@smtp.test', MAIL_FROM: 'a@site.test' }
     const warning = (extra: Record<string, string>) => mailWarning(loadConfig({ ...env, ...extra }))
     expect(warning(smtp)).toBeUndefined()
-    expect(warning({})).toMatch(/^SMTP_URL et MAIL_FROM absents/)
-    expect(warning({ MAIL_FROM: smtp.MAIL_FROM })).toMatch(/^SMTP_URL absent /)
-    expect(warning({ SMTP_URL: smtp.SMTP_URL })).toMatch(/^(?!.*secret)MAIL_FROM absent /)
+    expect(warning({})).toMatch(/^SMTP_URL and MAIL_FROM missing/)
+    expect(warning({ MAIL_FROM: smtp.MAIL_FROM })).toMatch(/^SMTP_URL missing:/)
+    expect(warning({ SMTP_URL: smtp.SMTP_URL })).toMatch(/^(?!.*secret)MAIL_FROM missing:/)
   })
   it("n'affiche jamais le secret", () => {
     expect(() => loadConfig({ ...env, GOOGLE_LOGIN_ENABLED: 'true', GOOGLE_CLIENT_ID: 'id-prive' })).toThrow(/^(?!.*id-prive).*GOOGLE_CLIENT_SECRET/s)

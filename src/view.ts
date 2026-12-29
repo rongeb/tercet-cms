@@ -14,6 +14,8 @@ export function createEngine(cache: boolean): Liquid {
   const engine = new Liquid({
     root: VIEWS, extname: '.liquid', cache, outputEscape: 'escape',
     ownPropertyOnly: true, jsTruthy: true, strictFilters: true, timezoneOffset: 'Europe/Paris',
+    // Month names must not follow the language of the server.
+    locale: 'en-GB',
     parseLimit: 1e7, renderLimit: 5_000, memoryLimit: 1e8,
   })
   engine.registerFilter('at', (items: { position: number }[] | undefined, position: number) =>

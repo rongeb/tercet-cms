@@ -63,13 +63,13 @@ describe('démarrage et journal', () => {
     const server = launch(0)
     try {
       const url = `http://127.0.0.1:${await server.ready}`
-      expect(server.output()).toContain('SMTP_URL et MAIL_FROM absents')
+      expect(server.output()).toContain('SMTP_URL and MAIL_FROM missing')
       const headers = { cookie: 'tercet=COOKIE-SECRET', authorization: 'Bearer ENTETE-SECRET' }
-      await fetch(`${url}/espace?myspace=ESPACE-SECRET`, { headers })
-      await fetch(`${url}/espace/nouveau-mot-de-passe?token=LIEN-SECRET`, { headers })
+      await fetch(`${url}/portal?myspace=ESPACE-SECRET`, { headers })
+      await fetch(`${url}/portal/new-password?token=LIEN-SECRET`, { headers })
       await fetch(`${url}/admin/auth/google/callback?code=CODE-SECRET&state=x`, { headers, redirect: 'manual' })
       await expect.poll(() => server.output()).toContain('/admin/auth/google/callback')
-      expect(server.output()).toContain('"url":"/espace/nouveau-mot-de-passe"')
+      expect(server.output()).toContain('"url":"/portal/new-password"')
       expect(server.output()).not.toContain('SECRET')
     } finally { server.child.stdin.end(); await server.exit; server.child.kill() }
   }, 30_000)

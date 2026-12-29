@@ -33,7 +33,7 @@ describe('compression', () => {
   })
   it('laisse telles quelles les réponses qui contiennent un jeton de session', async () => {
     const c = await ctx.admin()
-    for (const url of ['/admin/api/session', '/admin/api/pages', '/admin/api/audit', '/espace/mot-de-passe-oublie']) {
+    for (const url of ['/admin/api/session', '/admin/api/pages', '/admin/api/audit', '/portal/forgot-password']) {
       const res = await c.send({ method: 'GET', url, headers: { 'accept-encoding': 'gzip, br' } })
       expect([url, res.statusCode, res.headers['content-encoding']]).toEqual([url, 200, undefined])
     }

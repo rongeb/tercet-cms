@@ -38,7 +38,7 @@ const page = async ({ published = true, ...row }: Row, sections: Record<number, 
 const image = (n: number) => `/assets/${['pdf', 'word'][n]}.png`
 await page({ title: 'Accueil', slug: 'index', template: 'index', contact_form: true }, {
   1: [{ html: '<p class="m-0">Fermé lundi</p>' }],
-  2: [{ html: '<ul><li><a href="#presentation">À propos</a></li><li><a href="#contact">Contact</a></li></ul>' }],
+  2: [{ html: '<ul><li><a href="#about">À propos</a></li><li><a href="#contact">Contact</a></li></ul>' }],
   3: [{ html: '<h1>Bienvenue</h1>', image: image(0) }, { html: '<h2>Deuxième vue</h2>', image: image(1) }],
   4: [{ html: '<p>Une présentation du domaine assez longue pour décrire la page.</p>' }],
   5: [{ html: '<h2>Photos</h2>' }, { type: 'gallery', title: 'Photo A', subtitle: 'Vignes', image: image(0) }, { type: 'gallery', title: 'Photo B', subtitle: 'Cave', image: image(1) }],

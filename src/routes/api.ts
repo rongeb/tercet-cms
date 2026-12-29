@@ -10,7 +10,7 @@ export async function apiRoutes(instance: FastifyInstance) {
   const app = instance.withTypeProvider<TypeBoxTypeProvider>()
   const { db } = app
   const member = (request: FastifyRequest) => {
-    if (!request.member) throw new HttpError(401, 'Connexion requise')
+    if (!request.member) throw new HttpError(401, 'Sign-in required')
     return request.member.space_id
   }
   const nav = async (spaceId: number | null) => ({ data: (await navigation(db, spaceId)).map(({ id, title, slug, position }) => ({ id, title, slug, position })) })

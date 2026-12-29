@@ -30,7 +30,7 @@ CREATE TABLE seo_settings (
   id boolean PRIMARY KEY DEFAULT true CHECK (id),
   site_name text NOT NULL DEFAULT 'Tercet CMS',
   site_description text NOT NULL DEFAULT '',
-  lang text NOT NULL DEFAULT 'fr',
+  lang text NOT NULL DEFAULT 'en',
   org_type text NOT NULL DEFAULT 'Organization',
   org_name text NOT NULL DEFAULT '',
   org_logo text NOT NULL DEFAULT '',

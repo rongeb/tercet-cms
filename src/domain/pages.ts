@@ -8,7 +8,7 @@ export interface Section { id: number; page_id: number; title: string; position:
 export interface Page extends Row { id: number; title: string; slug: string; scope: 'public' | 'private'; space_id: number | null; template: string; published: boolean; position: number }
 
 /** Address of a content within its page. */
-export const contentUrl = (c: Row) => `${c.scope === 'private' ? '/espace/page/' : '/'}${c.slug}#contenu-${c.id}`
+export const contentUrl = (c: Row) => `${c.scope === 'private' ? '/portal/page/' : '/'}${c.slug}#content-${c.id}`
 
 /** A negative position hides the item. */
 export const isVisible = (page: Page) => page.published && page.position >= 0
@@ -73,7 +73,7 @@ export const commentTarget = (sections: Section[]) => sections.flatMap((s) => s.
 
 export type SearchArea = { kind: 'public' } | { kind: 'space'; spaceId: number } | { kind: 'all' }
 
-/** Full-text search in French; a result must contain at least one of the words. */
+/** Full-text search in English; a result must contain at least one of the words. */
 export async function search(db: Queryable, query: string, area: SearchArea) {
   const words = query.normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).slice(0, 10)
   if (!words.length) return []
@@ -87,12 +87,12 @@ export async function search(db: Queryable, query: string, area: SearchArea) {
     filter = 'AND p.space_id = $2 AND p.position >= 0 AND s.position >= 0 AND c.position >= 0'
   }
   return db.rows(
-    `WITH q AS (SELECT string_agg(t::text, ' | ')::tsquery AS query FROM (SELECT plainto_tsquery('french', w) AS t FROM unnest($1::text[]) w) x WHERE t::text <> '')
+    `WITH q AS (SELECT string_agg(t::text, ' | ')::tsquery AS query FROM (SELECT plainto_tsquery('english', w) AS t FROM unnest($1::text[]) w) x WHERE t::text <> '')
      SELECT c.id, c.type, c.title, c.subtitle, c.html, c.updated_at, s.title AS section_title, p.id AS page_id, p.title AS page_title,
        p.slug, p.scope, p.space_id, EXISTS (SELECT FROM live_contents lc JOIN live_sections ls ON ls.id = lc.section_id JOIN live_pages lp ON lp.id = ls.page_id
          WHERE lc.id = c.id AND lc.position >= 0 AND ls.position >= 0 AND lp.position >= 0) AS visible
      FROM q, ${t}contents c JOIN ${t}sections s ON s.id = c.section_id JOIN ${t}pages p ON p.id = s.page_id
-     WHERE (c.search @@ q.query OR to_tsvector('french', s.title || ' ' || p.title) @@ q.query) ${filter}
+     WHERE (c.search @@ q.query OR to_tsvector('english', s.title || ' ' || p.title) @@ q.query) ${filter}
      ORDER BY ts_rank(c.search, q.query) DESC, p.position, s.position, c.position LIMIT 50`, params)
 }
 

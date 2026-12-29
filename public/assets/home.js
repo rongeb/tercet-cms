@@ -8,7 +8,7 @@ if (holder && pause) {
   const run = (moving) => {
     if (moving) carousel.cycle()
     else carousel.pause()
-    pause.textContent = moving ? 'Arrêter le défilement' : 'Lancer le défilement'
+    pause.textContent = moving ? 'Stop the slideshow' : 'Start the slideshow'
     pause.dataset.moving = String(moving)
   }
   run(!matchMedia('(prefers-reduced-motion: reduce)').matches)

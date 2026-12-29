@@ -62,8 +62,8 @@ describe('cache des pages publiques', () => {
     expect(second).not.toBe(token(first.body))
     const sent = await ctx.visitor().post('/contact-page/contact', { form_token: second, name: 'Léa', email: 'lea@site.test', body: 'Bonjour' })
     expect(sent.statusCode).toBe(303)
-    expect((await get('/contact-page?envoye=contact')).body).toContain('bien été envoyé')
-    expect((await get('/contact-page')).body).not.toContain('bien été envoyé')
+    expect((await get('/contact-page?sent=contact')).body).toContain('message has been sent')
+    expect((await get('/contact-page')).body).not.toContain('message has been sent')
   })
   it('se vide à la demande', async () => {
     const c = await ctx.admin()

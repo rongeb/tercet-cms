@@ -1,15 +1,15 @@
 {%- assign failed = false -%}{%- if formKind == kind -%}{%- assign failed = true -%}{%- endif -%}
-<section class="cms-form my-5" {% if failed or sent == kind %}id="formulaire"{% endif %}>
-  <h2 class="h4">{% if kind == 'comment' %}Laisser un commentaire{% else %}Nous écrire{% endif %}</h2>
+<section class="cms-form my-5" {% if failed or sent == kind %}id="form"{% endif %}>
+  <h2 class="h4">{% if kind == 'comment' %}Leave a comment{% else %}Contact us{% endif %}</h2>
   {%- if sent == kind %}
-  <p class="alert alert-success" role="status">{% if kind == 'comment' %}Merci. Votre commentaire sera publié après validation.{% else %}Merci. Votre message a bien été envoyé.{% endif %}</p>
+  <p class="alert alert-success" role="status">{% if kind == 'comment' %}Thank you. Your comment will be published once approved.{% else %}Thank you. Your message has been sent.{% endif %}</p>
   {%- endif %}
   {%- if failed and formErrors.form %}<p class="alert alert-danger" role="alert">{{ formErrors.form }}</p>{% endif %}
-  <form method="post" action="{{ base }}{{ slug }}/{% if kind == 'comment' %}commentaire{% else %}contact{% endif %}{% if failed == false %}#formulaire{% endif %}">
+  <form method="post" action="{{ base }}{{ slug }}/{{ kind }}{% if failed == false %}#form{% endif %}">
     {%- if csrf != '' %}<input type="hidden" name="_csrf" value="{{ csrf }}">{% endif %}
     <input type="hidden" name="form_token" value="{{ formToken }}">
-    <div class="cms-hp" aria-hidden="true"><label>Ne pas remplir <input name="site_web" tabindex="-1" autocomplete="off"></label></div>
-    {%- assign fields = 'name|Nom|name,company|Entreprise (facultatif)|organization,email|E-mail|email' | split: ',' %}
+    <div class="cms-hp" aria-hidden="true"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    {%- assign fields = 'name|Name|name,company|Company (optional)|organization,email|E-mail|email' | split: ',' %}
     {%- for f in fields %}{% assign p = f | split: '|' %}{% assign id = kind | append: '-' | append: p[0] %}
     <div class="mb-3">
       <label class="form-label" for="{{ id }}">{{ p[1] }}</label>
@@ -18,10 +18,10 @@
     </div>
     {%- endfor %}
     <div class="mb-3">
-      <label class="form-label" for="{{ kind }}-body">{% if kind == 'comment' %}Commentaire{% else %}Message{% endif %}</label>
+      <label class="form-label" for="{{ kind }}-body">{% if kind == 'comment' %}Comment{% else %}Message{% endif %}</label>
       <textarea class="form-control{% if failed and formErrors.body %} is-invalid{% endif %}" id="{{ kind }}-body" name="body" rows="5" maxlength="5000" required>{% if failed %}{{ formValues.body }}{% endif %}</textarea>
       {%- if failed and formErrors.body %}<div class="invalid-feedback">{{ formErrors.body }}</div>{% endif %}
     </div>
-    <button class="btn btn-primary" type="submit">Envoyer</button>
+    <button class="btn btn-primary" type="submit">Send</button>
   </form>
 </section>

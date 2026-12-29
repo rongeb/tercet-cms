@@ -1,15 +1,15 @@
 {% layout 'space/layout' %}
-{% block title %}Créer un compte{% endblock %}
+{% block title %}Create an account{% endblock %}
 {% block content %}<div class="cms-column">
-<h1 class="h3">Créer un compte</h1>
+<h1 class="h3">Create an account</h1>
 {%- if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
-<p>Espace « {{ space.name }} ». Le gestionnaire du site validera votre demande.</p>
-<form method="post" action="/espace/inscription">
+<p>Portal: {{ space.name }}. The site manager will review your request.</p>
+<form method="post" action="/portal/register">
   <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="myspace" value="{{ space.token }}">
   {% render 'partials/space-field', name: 'email', label: 'E-mail', type: 'email', value: email, auto: 'username', req: true, error: errors.email %}
-  {% render 'partials/space-field', name: 'password', label: 'Mot de passe', type: 'password', auto: 'new-password', req: true, error: errors.password, help: '12 caractères au moins' %}
-  {% render 'partials/space-field', name: 'confirm', label: 'Confirmer le mot de passe', type: 'password', auto: 'new-password', req: true %}
+  {% render 'partials/space-field', name: 'password', label: 'Password', type: 'password', auto: 'new-password', req: true, error: errors.password, help: 'At least 12 characters' %}
+  {% render 'partials/space-field', name: 'confirm', label: 'Confirm the password', type: 'password', auto: 'new-password', req: true %}
   {%- for f in fields %}{% render 'partials/space-field', name: f.name, label: f.label, value: f.value, error: f.error %}{% endfor %}
-  <button class="btn btn-primary">Envoyer la demande</button>
+  <button class="btn btn-primary">Send the request</button>
 </form>
 </div>{% endblock %}

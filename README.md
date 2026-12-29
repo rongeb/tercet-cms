@@ -19,9 +19,6 @@ A block-based CMS (page > section > content) built with Fastify 5, TypeScript, L
 > [!WARNING]
 > Version 0.1.0 is an early release. The automated tests pass, but these have not been tried yet: signing in with real Google and Microsoft accounts, sending real e-mails, Linux and macOS, Firefox and Safari.
 
-> [!NOTE]
-> The public site, the client portals, the server log and the command-line messages are in French. See [Languages](#languages).
-
 ## Contents
 
 - [Requirements](#requirements)
@@ -123,8 +120,8 @@ Its data is stored in the `.dev-db` folder, created the first time you run the c
 
 No client account is supplied, because a publicly known password would be a security hole.
 
-1. In **Client portals**, click **Copy link** for "Espace clients". The link is different on every site.
-2. Open it, then choose "Créer un compte" (create an account).
+1. In **Client portals**, click **Copy link** for "Clients". The link is different on every site.
+2. Open it, then choose **Create an account**.
 3. In **Clients**, edit this account and tick **Approved account (can log in)**. The welcome page is displayed after login.
 
 One of the sample comments is waiting for moderation in **Comments**.
@@ -179,7 +176,7 @@ In `index`, only sections 1 to 9 are displayed, without their titles. The number
 | 8 | map | content 1 |
 | 9 | legal notice | content 1 |
 
-The menu of this template is a content edited by hand: a new page does not appear in it automatically. It can link to a part of the page: `#accueil`, `#presentation`, `#galerie`, `#services`, `#contact`, `#carte`.
+The menu of this template is a content edited by hand: a new page does not appear in it automatically. It can link to a part of the page: `#home`, `#about`, `#gallery`, `#services`, `#contact`, `#map`.
 
 ### Content types
 
@@ -337,7 +334,7 @@ Read-only. It only returns what the site shows: no drafts and no hidden items.
 | `POST /api/search` with `{"search": "word"}` | 50 results at most; 30 searches per minute per IP address |
 
 ```sh
-curl http://localhost:3000/api/pages/actualites/comments
+curl http://localhost:3000/api/pages/news/comments
 ```
 
 The same addresses under `/api/space/…` (`/api/space/pages`, etc.) return the portal of the signed-in client, and answer 401 without a session.
@@ -351,15 +348,15 @@ JavaScript from another domain cannot read this API (no CORS headers).
 | Part | Language |
 |---|---|
 | Back office and its login page | English by default, or French |
-| Texts of the public site, forms, client portals and e-mails | French |
-| Command-line messages and server log | French |
-| Full-text search | French word forms |
+| Public site, forms, client portals and e-mails | English |
+| Command-line messages and server log | English |
+| Full-text search | English word forms |
 
 Each person chooses their back-office language on the login page or in **My account**. `ADMIN_LOCALE=fr` changes the default.
 
 The back-office texts are in `locales/en.json` and `locales/fr.json`. To add a language, create its file, then declare it in `src/config.ts`, `admin/src/types.ts`, `admin/src/i18n.ts` and `database/03_admin_ui.sql` (constraint on `users.locale`).
 
-The French texts of the public site and the client portals are in `views/`, `src/routes/space.ts`, `src/domain/forms.ts` and `public/assets/home.js`. The search language is in `database/01_init.sql` and `src/domain/pages.ts`.
+The texts of the public site and the client portals are not switched by a setting. To translate them, edit `views/`, `src/routes/space.ts`, `src/domain/forms.ts` and `public/assets/home.js`; error messages come from `locales/en.json` (see `src/messages.ts`), and dates from `src/view.ts`. The search language is in `database/01_init.sql` and `src/domain/pages.ts`. The language declared to search engines is set in the site-wide SEO settings.
 
 ## Uploaded files
 

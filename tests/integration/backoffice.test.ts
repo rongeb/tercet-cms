@@ -45,7 +45,7 @@ describe('espaces privés', () => {
     expect(first).toMatch(/^[\w-]{20,}$/)
     await user.api('PUT', `/spaces/${id}`, { name: 'Bêta', token: 'facile' })
     expect(await token()).toBe(first)
-    expect((await user.api('GET', '/spaces')).json().rows).toContainEqual(expect.objectContaining({ name: 'Bêta', members: 0, link: `/espace?myspace=${first}` }))
+    expect((await user.api('GET', '/spaces')).json().rows).toContainEqual(expect.objectContaining({ name: 'Bêta', members: 0, link: `/portal?myspace=${first}` }))
   })
   it('ne sont supprimés avec une page en ligne que par un administrateur', async () => {
     const id = await add(ctx.db, 'spaces', { name: 'Clients', token: 'jeton-clients' })

@@ -42,8 +42,8 @@ describe('brouillon', () => {
     await member.loginMember('jeton', 'ana@site.test')
     const post = (url: string) => ({ method: 'POST' as const, url, payload: { search: 'secret' }, headers: { 'x-csrf-token': member.csrf } })
     const answers = [
-      ...await Promise.all(['/', '/vitrine', '/vitrine?envoye=contact', '/recherche?q=texte', '/sitemap.xml', '/llms.txt', '/robots.txt', '/api/pages', '/api/pages/vitrine'].map((u) => ctx.visitor().get(u))),
-      ...await Promise.all(['/espace/accueil', '/espace/page/prive', '/espace/mes-informations', '/api/space/pages', '/api/space/pages/prive'].map((u) => member.get(u))),
+      ...await Promise.all(['/', '/vitrine', '/vitrine?sent=contact', '/search?q=texte', '/sitemap.xml', '/llms.txt', '/robots.txt', '/api/pages', '/api/pages/vitrine'].map((u) => ctx.visitor().get(u))),
+      ...await Promise.all(['/portal/home', '/portal/page/prive', '/portal/my-details', '/api/space/pages', '/api/space/pages/prive'].map((u) => member.get(u))),
       await ctx.visitor().send(post('/api/search')), await member.send(post('/api/space/search')),
     ]
     for (const res of answers) {
@@ -51,7 +51,7 @@ describe('brouillon', () => {
       expect(res.body).not.toMatch(/secret/i)
     }
     for (const u of ['/secret-0', '/secret-neuve', '/api/pages/secret-0']) expect((await ctx.visitor().get(u)).statusCode).toBe(404)
-    expect((await member.get('/espace/page/secret-1')).statusCode).toBe(404)
+    expect((await member.get('/portal/page/secret-1')).statusCode).toBe(404)
     // The contact form is only open in the draft.
     expect(await see('/vitrine')).toContain('Texte en ligne')
     expect(await see('/vitrine')).not.toContain('/vitrine/contact')

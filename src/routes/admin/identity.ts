@@ -35,7 +35,7 @@ export async function identityApi(instance: FastifyInstance) {
     const { token } = request.body
     if (token && !(await invited(token))) throw refused()
     const { url, attempt } = await provider.start().catch((error) => {
-      request.log.error({ err: error, provider: request.params.provider }, 'fournisseur de connexion injoignable ou mal configuré')
+      request.log.error({ err: error, provider: request.params.provider }, 'sign-in provider unreachable or misconfigured')
       throw new HttpError(502, msg('identity.unavailable'))
     })
     request.session.attempt = { ...attempt, ...(token ? { invitation: sha256(token).toString('hex') } : {}) }
@@ -123,7 +123,7 @@ export async function identityCallback(instance: FastifyInstance) {
     const identified = await provider.finish(new URL(request.url, 'http://localhost').search, attempt).catch((error) => {
       if (isCancelled(error)) throw refuse('identity.cancelled')
       // Only the code and the message: the details may contain the identity token.
-      request.log.warn({ provider: key, code: error?.code, reason: error?.message }, 'connexion externe refusée')
+      request.log.warn({ provider: key, code: error?.code, reason: error?.message }, 'external sign-in refused')
       throw refuse('identity.failed')
     })
     const userId = attempt.invitation ? await link(attempt.provider, identified, attempt.invitation) : await known(identified)

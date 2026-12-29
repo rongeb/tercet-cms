@@ -59,7 +59,8 @@ describe('pages, sections et contenus', () => {
   })
   it('signale les erreurs par champ, sous forme de codes', async () => {
     const errors = async (over: object) => { const r = await c.api('POST', '/pages', { ...PAGE, ...over }); return [r.statusCode, r.json().errors] }
-    expect(await errors({ slug: 'admin' })).toEqual([422, { slug: { code: 'slugReserved' } }])
+    // Addresses taken by the application itself.
+    for (const slug of ['admin', 'portal', 'search', 'comment']) expect([slug, ...await errors({ slug })]).toEqual([slug, 422, { slug: { code: 'slugReserved' } }])
     expect(await errors({ template: '../error' })).toEqual([422, { template: { code: 'template' } }])
     expect(await errors({ slug: 'pa' })).toEqual([422, { slug: { code: 'slugTaken' } }])
     expect(await errors({ title: '', position: 'x' })).toEqual([422, { title: { code: 'required' }, position: { code: 'integer' } }])
@@ -85,7 +86,7 @@ describe('pages, sections et contenus', () => {
     await c.api('POST', '/contents', { type: 'link', title: 'Lien', section_id: section, source_id: content, position: 3, html: '<p>L</p>' })
     await publishPages(ctx.db, [id], '')
     const { body } = await ctx.visitor().get('/types')
-    expect(body).toContain('Par Zoé')
+    expect(body).toContain('By Zoé')
     expect(body).toContain('<p>L</p>')
     expect((await c.api('POST', '/contents', { type: 'gallery', title: 'G', section_id: section, position: 1, html: '', image: 'javascript:alert(1)' })).json().errors).toEqual({ image: { code: 'urlOrPath' } })
   })

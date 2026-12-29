@@ -7,7 +7,7 @@ export type Mailer = (mail: Mail) => Promise<void>
 /** Missing setting, to be reported at startup; nothing if e-mails can be sent. */
 export function mailWarning(config: Pick<Config, 'SMTP_URL' | 'MAIL_FROM'>): string | undefined {
   const missing = (['SMTP_URL', 'MAIL_FROM'] as const).filter((name) => !config[name])
-  if (missing.length) return `${missing.join(' et ')} absent${missing.length > 1 ? 's' : ''} : aucun e-mail n'est envoyé, le lien « mot de passe oublié » ne peut pas parvenir aux clients`
+  if (missing.length) return `${missing.join(' and ')} missing: no e-mail is sent, the “forgotten password” link cannot reach clients`
 }
 
 /** Without SMTP configured, nothing is sent; the missing configuration is reported at startup. */

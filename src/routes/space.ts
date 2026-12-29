@@ -8,7 +8,7 @@ import { submitVisitorForm, type FormKind } from '../domain/forms.ts'
 import { findPage, firstPage, isVisible, navigation, type Page } from '../domain/pages.ts'
 import { pageView } from '../domain/render.ts'
 import { parseFields, profileFields, saveRow, toFieldError } from '../domain/resources.ts'
-import { french, frenchAll, frenchLabel, msg } from '../messages.ts'
+import { msg, siteLabel, siteText, siteTexts } from '../messages.ts'
 import { checkPassword, hashPassword, passwordProblem } from '../security/password.ts'
 import { randomToken, sha256 } from '../security/tokens.ts'
 import { ACCEPTED, UploadError, memberDir } from '../security/uploads.ts'
@@ -29,15 +29,15 @@ export async function spaceRoutes(instance: FastifyInstance) {
   app.addHook('onSend', async (_request, reply) => { reply.header('x-robots-tag', 'noindex, nofollow') })
 
   const spaceOf = async (token: unknown) => (typeof token === 'string' && token ? db.one('SELECT id, name, token FROM spaces WHERE token = $1', [token]) : undefined)
-  const form = (values: Row, errors: Record<string, string> = {}) => profile.map((f) => ({ name: f.name, label: frenchLabel(`resources.members.fields.${f.name}`), value: values[f.name] ?? '', error: errors[f.name] && french(errors[f.name]!) }))
-  const page = (reply: FastifyReply, template: string, data: Row = {}, status = 200) => reply.html(`space/${template}`, { needsCsrf: true, ...data, ...(data.error ? { error: french(data.error) } : {}), ...(data.errors ? { errors: frenchAll(data.errors) } : {}) }, status)
+  const form = (values: Row, errors: Record<string, string> = {}) => profile.map((f) => ({ name: f.name, label: siteLabel(`resources.members.fields.${f.name}`), value: values[f.name] ?? '', error: errors[f.name] && siteText(errors[f.name]!) }))
+  const page = (reply: FastifyReply, template: string, data: Row = {}, status = 200) => reply.html(`space/${template}`, { needsCsrf: true, ...data, ...(data.error ? { error: siteText(data.error) } : {}), ...(data.errors ? { errors: siteTexts(data.errors) } : {}) }, status)
 
   // --- Open access ---
   app.get('/', bySpace, async (request, reply) => {
-    if (request.member) return reply.redirect('/espace/accueil')
+    if (request.member) return reply.redirect('/portal/home')
     return page(reply, 'login', { space: await spaceOf(request.query.myspace) })
   })
-  app.post('/connexion', { schema: { body: texts('myspace', 'email', 'password') }, preHandler: [...loginLimits(app, 'email'), app.csrfProtection] }, async (request, reply) => {
+  app.post('/login', { schema: { body: texts('myspace', 'email', 'password') }, preHandler: [...loginLimits(app, 'email'), app.csrfProtection] }, async (request, reply) => {
     const space = await spaceOf(request.body.myspace)
     const email = (request.body.email ?? '').trim()
     const password = (request.body.password ?? '')
@@ -45,25 +45,25 @@ export async function spaceRoutes(instance: FastifyInstance) {
     const valid = await checkPassword(member as never, password)
     if (!valid || !member!.validated) {
       // A pending account is only mentioned to the person who knows the right password.
-      const error = valid ? "Votre compte n'est pas encore validé" : "L'adresse e-mail ou le mot de passe est incorrect"
+      const error = valid ? 'Your account has not been approved yet' : 'Wrong e-mail address or password'
       return page(reply, 'login', { space, email, error }, 401)
     }
     await db.run('UPDATE members SET last_login_at = now() WHERE id = $1', [member!.id])
     await signIn(request, { memberId: member!.id })
-    return reply.redirect('/espace/accueil', 303)
+    return reply.redirect('/portal/home', 303)
   })
-  app.post('/deconnexion', csrf, async (request, reply) => {
+  app.post('/logout', csrf, async (request, reply) => {
     await signOut(request, reply)
     return reply.redirect('/', 303)
   })
 
-  app.get('/inscription', bySpace, async (request, reply) => {
+  app.get('/register', bySpace, async (request, reply) => {
     const space = await spaceOf(request.query.myspace)
-    if (!space) throw new HttpError(404, "Utilisez le lien d'inscription transmis par le gestionnaire du site")
+    if (!space) throw new HttpError(404, 'Use the registration link sent by the site manager')
     return page(reply, 'register', { space, fields: form({}) })
   })
   const slow = () => app.limit({ max: app.limits.login * 2, timeWindow: '1 hour' })
-  app.post('/inscription', { schema: { body: Type.Object({ ...profileTexts, ...texts('myspace', 'email', 'password', 'confirm').properties }) }, preHandler: [slow(), app.csrfProtection] }, async (request, reply) => {
+  app.post('/register', { schema: { body: Type.Object({ ...profileTexts, ...texts('myspace', 'email', 'password', 'confirm').properties }) }, preHandler: [slow(), app.csrfProtection] }, async (request, reply) => {
     const { body } = request
     const space = await spaceOf(body.myspace)
     if (!space) throw notFound()
@@ -77,17 +77,17 @@ export async function spaceRoutes(instance: FastifyInstance) {
     await db.run(`INSERT INTO members (space_id, email, password_hash, ${profile.map((f) => f.name).join(', ')})
       VALUES ($1, $2, $3, ${profile.map((_, i) => `$${i + 4}`).join(', ')}) ON CONFLICT DO NOTHING`,
       [space.id, email, await hashPassword((body.password ?? '')), ...profile.map((f) => values[f.name])])
-    return page(reply, 'notice', { title: 'Demande enregistrée', text: 'Votre compte sera utilisable après validation par le gestionnaire du site.' })
+    return page(reply, 'notice', { title: 'Request recorded', text: 'You can use your account once the site manager has approved it.' })
   })
 
   // --- Forgotten password ---
-  app.get('/mot-de-passe-oublie', bySpace, async (request, reply) => page(reply, 'forgot', { space: await spaceOf(request.query.myspace) }))
-  app.post('/mot-de-passe-oublie', { schema: { body: texts('myspace', 'email') }, preHandler: [slow(), app.csrfProtection] }, async (request, reply) => {
+  app.get('/forgot-password', bySpace, async (request, reply) => page(reply, 'forgot', { space: await spaceOf(request.query.myspace) }))
+  app.post('/forgot-password', { schema: { body: texts('myspace', 'email') }, preHandler: [slow(), app.csrfProtection] }, async (request, reply) => {
     const space = await spaceOf(request.body.myspace)
     const email = (request.body.email ?? '').trim()
     // Handled after the response: neither the text nor the delay tells whether the account exists.
-    if (space) sendReset(space.id, email).catch((error) => request.log.error({ err: error }, 'lien de réinitialisation'))
-    return page(reply, 'notice', { title: 'Vérifiez votre messagerie', text: `Si un compte correspond à cette adresse, un lien valable ${RESET_MINUTES} minutes vient d'être envoyé.` })
+    if (space) sendReset(space.id, email).catch((error) => request.log.error({ err: error }, 'failed to send the password reset link'))
+    return page(reply, 'notice', { title: 'Check your e-mail', text: `If an account matches this address, a link valid for ${RESET_MINUTES} minutes has just been sent.` })
   })
   async function sendReset(spaceId: number, email: string) {
     const member = await db.one('SELECT id, email FROM members WHERE space_id = $1 AND lower(email) = lower($2) AND validated', [spaceId, email])
@@ -96,10 +96,10 @@ export async function spaceRoutes(instance: FastifyInstance) {
     await db.run('DELETE FROM password_resets WHERE member_id = $1', [member.id])
     await db.run("INSERT INTO password_resets (token_hash, member_id, expires_at) VALUES ($1, $2, now() + make_interval(mins => $3))", [sha256(token), member.id, RESET_MINUTES])
     // The address comes from the configuration, never from the Host header, which the attacker controls.
-    await app.mail({ to: member.email, subject: 'Changer votre mot de passe', text: `Pour choisir un nouveau mot de passe, ouvrez ce lien (valable ${RESET_MINUTES} minutes) :\n\n${config.PUBLIC_URL}/espace/nouveau-mot-de-passe?token=${token}\n\nSi vous n'avez rien demandé, ignorez ce message.` })
+    await app.mail({ to: member.email, subject: 'Change your password', text: `To choose a new password, open this link (valid for ${RESET_MINUTES} minutes):\n\n${config.PUBLIC_URL}/portal/new-password?token=${token}\n\nIf you did not ask for this, ignore this message.` })
   }
-  app.get('/nouveau-mot-de-passe', { schema: { querystring: texts('token') } }, (request, reply) => page(reply.header('referrer-policy', 'no-referrer'), 'reset', { token: request.query.token }))
-  app.post('/nouveau-mot-de-passe', { schema: { body: texts('token', 'password', 'confirm') }, preHandler: [slow(), app.csrfProtection] }, async (request, reply) => {
+  app.get('/new-password', { schema: { querystring: texts('token') } }, (request, reply) => page(reply.header('referrer-policy', 'no-referrer'), 'reset', { token: request.query.token }))
+  app.post('/new-password', { schema: { body: texts('token', 'password', 'confirm') }, preHandler: [slow(), app.csrfProtection] }, async (request, reply) => {
     const token = (request.body.token ?? '')
     const password = (request.body.password ?? '')
     const problem = password !== request.body.confirm ? msg('password.mismatch') : passwordProblem(password)
@@ -113,8 +113,8 @@ export async function spaceRoutes(instance: FastifyInstance) {
       await q.run('DELETE FROM sessions WHERE member_id = $1', [reset.member_id])
       return true
     })
-    if (!done) return page(reply, 'reset', { token, error: "Ce lien n'est plus valable. Faites une nouvelle demande." }, 422)
-    return page(reply, 'notice', { title: 'Mot de passe modifié', text: 'Vous pouvez maintenant vous connecter avec le lien de votre espace.' })
+    if (!done) return page(reply, 'reset', { token, error: 'This link is no longer valid. Please ask for a new one.' }, 422)
+    return page(reply, 'notice', { title: 'Password changed', text: 'You can now sign in with the link to your portal.' })
   })
 
   // --- Signed-in clients ---
@@ -122,40 +122,40 @@ export async function spaceRoutes(instance: FastifyInstance) {
     const secured = scope.withTypeProvider<TypeBoxTypeProvider>()
     secured.addHook('onRequest', async (request, reply) => {
       if (request.member) return
-      if (request.method !== 'GET') throw new HttpError(401, 'Votre session a expiré. Reconnectez-vous.')
-      return reply.redirect('/espace')
+      if (request.method !== 'GET') throw new HttpError(401, 'Your session has expired. Please sign in again.')
+      return reply.redirect('/portal')
     })
     const show = async (request: FastifyRequest, reply: FastifyReply, target: Page | undefined, extra: Row = {}, status = 200) => {
       if (!target || !isVisible(target)) throw notFound()
-      if (target.update_form) return reply.redirect('/espace/mes-informations')
+      if (target.update_form) return reply.redirect('/portal/my-details')
       const view = await pageView(app, target, 'live', { accept: ACCEPTED.map((e) => `.${e}`).join(','), ...extra })
       const files = target.upload_form ? await db.rows("SELECT id, original_name, status, comment, created_at FROM member_files WHERE member_id = $1 AND status IN ('waiting', 'validated') ORDER BY id DESC", [request.member!.id]) : []
       return reply.html(view.template, { ...view.data, files }, status)
     }
     const own = (request: FastifyRequest, slug: string) => findPage(db, slug, request.member!.space_id)
 
-    secured.get('/accueil', async (request, reply) => {
+    secured.get('/home', async (request, reply) => {
       const first = await firstPage(db, request.member!.space_id)
       if (first) return show(request, reply, first)
-      return page(reply, 'notice', { title: 'Mon espace', text: "Aucune page n'est encore publiée dans votre espace." })
+      return page(reply, 'notice', { title: 'My portal', text: 'No page has been published in your portal yet.' })
     })
-    secured.get('/page/:slug', { schema: { params: SlugParams, querystring: texts('envoye') } }, async (request, reply) =>
-      show(request, reply, await own(request, request.params.slug), ['contact', 'comment'].includes(request.query.envoye ?? '') ? { sent: request.query.envoye } : {}))
+    secured.get('/page/:slug', { schema: { params: SlugParams, querystring: texts('sent') } }, async (request, reply) =>
+      show(request, reply, await own(request, request.params.slug), ['contact', 'comment'].includes(request.query.sent ?? '') ? { sent: request.query.sent } : {}))
 
-    for (const [path, kind] of [['contact', 'contact'], ['commentaire', 'comment']] as [string, FormKind][]) {
-      secured.post(`/page/:slug/${path}`, { schema: { params: SlugParams, body: VisitorBody }, preHandler: [app.limit({ max: 10, timeWindow: '10 minutes' }), app.csrfProtection] }, async (request, reply) => {
+    for (const kind of ['contact', 'comment'] as FormKind[]) {
+      secured.post(`/page/:slug/${kind}`, { schema: { params: SlugParams, body: VisitorBody }, preHandler: [app.limit({ max: 10, timeWindow: '10 minutes' }), app.csrfProtection] }, async (request, reply) => {
         const target = await own(request, request.params.slug)
         if (!target || !isVisible(target)) throw notFound()
         const result = await submitVisitorForm(app, target, kind, request.body)
-        if (result.ok) return reply.redirect(`/espace/page/${target.slug}?envoye=${kind}#formulaire`, 303)
+        if (result.ok) return reply.redirect(`/portal/page/${target.slug}?sent=${kind}#form`, 303)
         return show(request, reply, target, { formKind: kind, formErrors: result.errors, formValues: result.values }, 422)
       })
     }
 
     const info = async (request: FastifyRequest, reply: FastifyReply, values: Row, errors: Record<string, string> = {}, status = 200) =>
       page(reply, 'profile', { fields: form(values, errors), errors, nav: await navigation(db, request.member!.space_id) }, status)
-    secured.get('/mes-informations', (request, reply) => info(request, reply, request.member!))
-    secured.post('/mes-informations', { schema: { body: Type.Object({ ...profileTexts, ...texts('current', 'password', 'confirm').properties }) }, preHandler: [app.limit({ max: 20, timeWindow: '15 minutes' }), app.csrfProtection] }, async (request, reply) => {
+    secured.get('/my-details', (request, reply) => info(request, reply, request.member!))
+    secured.post('/my-details', { schema: { body: Type.Object({ ...profileTexts, ...texts('current', 'password', 'confirm').properties }) }, preHandler: [app.limit({ max: 20, timeWindow: '15 minutes' }), app.csrfProtection] }, async (request, reply) => {
       const member = request.member!
       const { values, errors } = parseFields(profile, request.body)
       const password = (request.body.password ?? '')
@@ -177,10 +177,10 @@ export async function spaceRoutes(instance: FastifyInstance) {
         await request.session.regenerate(['memberId', 'startedAt'])
         await db.run("DELETE FROM sessions WHERE member_id = $1 AND data->'__fastifySessionMetadata'->>'generation' <> $2", [member.id, request.session.sessionId])
       }
-      return reply.flash('success', 'Vos informations sont enregistrées').redirect('/espace/mes-informations', 303)
+      return reply.flash('success', 'Your details have been saved').redirect('/portal/my-details', 303)
     })
 
-    secured.get('/fichiers/:id', { schema: { params: IdParams } }, async (request, reply) => {
+    secured.get('/files/:id', { schema: { params: IdParams } }, async (request, reply) => {
       const file = await db.one("SELECT * FROM member_files WHERE id = $1 AND member_id = $2 AND status IN ('waiting', 'validated')", [idOf(request), request.member!.id])
       if (!file) throw notFound()
       return sendMemberFile(reply, memberDir(config.STORAGE_DIR), file)
@@ -188,7 +188,7 @@ export async function spaceRoutes(instance: FastifyInstance) {
     await secured.register(async (nested) => {
       const upload = nested.withTypeProvider<TypeBoxTypeProvider>()
       await upload.register(multipart, UPLOAD_LIMITS)
-      upload.post('/page/:slug/fichiers', { schema: { params: SlugParams }, preHandler: [app.limit({ max: 20, timeWindow: '1 hour' }), app.csrfProtection] }, async (request, reply) => {
+      upload.post('/page/:slug/files', { schema: { params: SlugParams }, preHandler: [app.limit({ max: 20, timeWindow: '1 hour' }), app.csrfProtection] }, async (request, reply) => {
         const member = request.member!
         const target = await own(request, request.params.slug)
         if (!target?.upload_form || !isVisible(target)) throw notFound()
@@ -198,9 +198,9 @@ export async function spaceRoutes(instance: FastifyInstance) {
           await db.run('INSERT INTO member_files (space_id, member_id, name, original_name, ext, size, thumbnail, comment, author, email) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
             [member.space_id, member.id, stored.name, original, stored.ext, stored.size, stored.thumbnail, textField(request, 'comment', 2000), `${member.first_name} ${member.last_name}`.trim(), member.email])
           await audit(request, 'uploadReceived', original, member.email)
-          return reply.flash('success', 'Fichier envoyé, en attente de validation').redirect(`/espace/page/${target.slug}`, 303)
+          return reply.flash('success', 'File sent, awaiting approval').redirect(`/portal/page/${target.slug}`, 303)
         } catch (error) {
-          if (error instanceof UploadError) return show(request, reply, target, { uploadError: french(error.message) }, 422)
+          if (error instanceof UploadError) return show(request, reply, target, { uploadError: siteText(error.message) }, 422)
           throw error
         }
       })

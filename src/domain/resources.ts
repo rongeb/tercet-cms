@@ -64,7 +64,7 @@ const choice = (...values: string[]) => rule(oneOf(values))
 const password = rule(Type.String({ maxLength: 500 }))
 const position: Field = { name: 'position', type: 'number', rule: integer, initial: 1, help: true }
 
-const RESERVED = ['admin', 'espace', 'api', 'assets', 'vendor', 'filesbank', 'admin-assets', 'health', 'contact', 'commentaire', 'recherche',
+const RESERVED = ['admin', 'portal', 'api', 'assets', 'vendor', 'filesbank', 'admin-assets', 'health', 'contact', 'comment', 'search',
   'sitemap', 'robots', 'llms', 'favicon']
 export const slugify = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9_]+/g, '-').replace(/^[-_]+|-+$/g, '').slice(0, 100)
@@ -235,7 +235,7 @@ export const RESOURCES: Resource[] = [
   },
   {
     key: 'spaces', deleteWarning: true, table: 'spaces',
-    list: `SELECT s.*, (SELECT count(*)::int FROM members m WHERE m.space_id = s.id) AS members, '/espace?myspace=' || s.token AS link FROM spaces s ORDER BY s.name`,
+    list: `SELECT s.*, (SELECT count(*)::int FROM members m WHERE m.space_id = s.id) AS members, '/portal?myspace=' || s.token AS link FROM spaces s ORDER BY s.name`,
     columns: [{ key: 'name' }, { key: 'members' }, { key: 'link' }],
     intro: true,
     fields: [{ name: 'name', type: 'text', rule: required(255) }],

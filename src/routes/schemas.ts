@@ -15,7 +15,7 @@ export const SlugParams = Type.Object({ slug: Type.String() })
 export const texts = <const N extends readonly string[]>(...names: N) =>
   Type.Object(Object.fromEntries(names.map((n) => [n, Short])) as { [K in N[number]]: typeof Short })
 
-export const VisitorBody = Type.Object({ name: Short, company: Short, email: Short, body: LongText, site_web: Short, form_token: Short })
+export const VisitorBody = Type.Object({ name: Short, company: Short, email: Short, body: LongText, website: Short, form_token: Short })
 
 /** Form described by domain/resources.ts: simple values, never an object or a list. */
 export const FlatBody = Type.Object({}, { additionalProperties: Type.Unsafe<string | number | boolean | null>({ type: ['string', 'number', 'boolean', 'null'] }) as TSchema })

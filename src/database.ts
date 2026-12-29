@@ -14,24 +14,24 @@ const CONNECT = '\\connect :"base"'
 const read = async (file: string) => (await readFile(resolve(DATABASE_DIR, file), 'utf8')).replace(/\r\n/g, '\n')
 async function initParts(): Promise<[creation: string, tables: string]> {
   const [creation, tables] = (await read(SCHEMA[0]!)).split(CONNECT)
-  if (tables === undefined) throw new Error(`${SCHEMA[0]} : ligne « ${CONNECT} » introuvable`)
+  if (tables === undefined) throw new Error(`${SCHEMA[0]}: line “${CONNECT}” not found`)
   return [creation!, tables]
 }
 
 const exists = async (db: Pick<Db, 'one'>) => !!(await db.one("SELECT to_regclass('pages') AS found"))!.found
 
 const TIMEOUT_MS = 5_000
-const SPECIAL = 'Dans .env, les caractères spéciaux du mot de passe doivent être codés : % → %25, # → %23, @ → %40, / → %2F, ? → %3F, : → %3A, espace → %20'
+const SPECIAL = 'In .env, special characters in the password must be encoded: % → %25, # → %23, @ → %40, / → %2F, ? → %3F, : → %3A, space → %20'
 
 /** Checks the shape of the address before any connection. No message repeats its value: it contains a password. */
 export function databaseUrl(value: string | undefined): string {
-  if (!value) throw new ConnectionError('DATABASE_URL est absent : copiez .env.example en .env et renseignez-le')
+  if (!value) throw new ConnectionError('DATABASE_URL is missing: copy .env.example to .env and fill it in')
   try {
     const url = new URL(value)
     // "#" starts a comment in .env: the address is then cut before the database name.
     if (/^postgres(ql)?:$/.test(url.protocol) && url.hostname && decodeURIComponent(url.password) !== undefined && decodeURIComponent(url.pathname).length > 1) return value
   } catch { /* same message */ }
-  throw new ConnectionError(`DATABASE_URL est illisible ou coupée. Forme attendue : postgres://compte:motdepasse@serveur:5432/base\n${SPECIAL}`)
+  throw new ConnectionError(`DATABASE_URL is unreadable or cut off. Expected form: postgres://user:password@server:5432/database\n${SPECIAL}`)
 }
 
 export class ConnectionError extends Error {}
@@ -42,21 +42,21 @@ export function explainConnection(error: unknown, connectionString: string): unk
   const server = `${hostname}:${port || 5432}`
   const code = (error as { code?: string } | undefined)?.code ?? ''
   const text = {
-    ECONNREFUSED: `Aucun PostgreSQL ne répond sur ${server} : vérifiez qu'il est démarré et que le port est le bon`,
-    ENOTFOUND: `Serveur introuvable : ${hostname}`,
-    ETIMEDOUT: `${server} ne répond pas : vérifiez l'adresse et le pare-feu`,
-    '28P01': `Mot de passe refusé pour le compte « ${decodeURIComponent(username)} » sur ${server}\n${SPECIAL}`,
-    28000: `Accès refusé au compte « ${decodeURIComponent(username)} » sur ${server}`,
-    42501: `Le compte « ${decodeURIComponent(username)} » n'a pas les droits nécessaires pour créer la base ou ses tables`,
-    '3D000': `La base « ${decodeURIComponent(pathname.slice(1))} » n'existe pas : lancez « npm run db:init »`,
-  }[code] ?? (/timeout/i.test(String((error as Error | undefined)?.message)) ? `${server} ne répond pas : vérifiez l'adresse et le pare-feu` : undefined)
+    ECONNREFUSED: `No PostgreSQL answers on ${server}: check that it is running and that the port is right`,
+    ENOTFOUND: `Server not found: ${hostname}`,
+    ETIMEDOUT: `${server} does not answer: check the address and the firewall`,
+    '28P01': `Password refused for the account “${decodeURIComponent(username)}” on ${server}\n${SPECIAL}`,
+    28000: `Access denied to the account “${decodeURIComponent(username)}” on ${server}`,
+    42501: `The account “${decodeURIComponent(username)}” is not allowed to create the database or its tables`,
+    '3D000': `The database “${decodeURIComponent(pathname.slice(1))}” does not exist: run “npm run db:init”`,
+  }[code] ?? (/timeout/i.test(String((error as Error | undefined)?.message)) ? `${server} does not answer: check the address and the firewall` : undefined)
   return text ? new ConnectionError(text) : error
 }
 
 /** Really connects to the database and describes the connection obtained. */
 export async function checkConnection(db: Db): Promise<string> {
   const row = (await db.one("SELECT current_setting('server_version') AS version, current_database() AS base, current_user AS account"))!
-  return `PostgreSQL ${row.version}, base « ${row.base} », compte « ${row.account} »`
+  return `PostgreSQL ${row.version}, database “${row.base}”, account “${row.account}”`
 }
 
 /** Creates the database named by the address if it is missing. Returns true if it has just been created. */
@@ -96,5 +96,5 @@ export async function initDatabase(db: Db, { data = true } = {}): Promise<boolea
 }
 
 export async function requireDatabase(db: Db): Promise<void> {
-  if (!(await exists(db))) throw new ConnectionError('La base est vide : lancez « npm run db:init »')
+  if (!(await exists(db))) throw new ConnectionError('The database is empty: run “npm run db:init”')
 }

@@ -41,7 +41,7 @@ export function auditPage(input: AuditInput): AuditResult {
   const external = main.querySelectorAll('a[href^="http"]').filter((a) => !a.getAttribute('href')!.startsWith(root.querySelector('link[rel=canonical]')?.getAttribute('href')?.split('/').slice(0, 3).join('/') ?? '\0')).length
   const questions = headings.filter((h) => /\?\s*$/.test(h.text)).length
   const lists = main.querySelectorAll('table, ol, main ul, section ul').length
-  const figures = (text.match(/\d+(?:[.,]\d+)?\s?(?:%|€|\$|km|m²|m|kg|ha|ans?|h|min|personnes|clients)(?=[\s.,;)]|$)/gi) ?? []).length
+  const figures = (text.match(/\d+(?:[.,]\d+)?\s?(?:%|€|\$|km|m²|m|kg|ha|years?|ans?|h|min|people|personnes|customers|clients)(?=[\s.,;)]|$)/gi) ?? []).length
   const blockedSearch = settings.blocked_bots.filter((b) => SEARCH_BOTS.includes(b))
   const months = (now.getTime() - input.modified.getTime()) / (30.4 * 86_400_000)
 

@@ -12,7 +12,7 @@ test('voir une modification avant de l’enregistrer', async ({ page }) => {
   await page.getByLabel('Title').fill('Essai d’aperçu')
   const [tab] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Preview' }).click()])
   await expect(tab.getByRole('heading', { level: 1 })).toHaveText('Essai d’aperçu')
-  await expect(tab.getByText('ces modifications ne sont pas enregistrées')).toBeVisible()
+  await expect(tab.getByText('these changes are not saved')).toBeVisible()
   expect((await page.request.get('/essai-d-apercu')).status()).toBe(404)
 
   // Second preview: the same tab is updated, the input stays in place.

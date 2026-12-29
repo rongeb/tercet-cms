@@ -101,7 +101,7 @@ CREATE TABLE contents (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   search tsvector GENERATED ALWAYS AS (
-    to_tsvector('french'::regconfig, title || ' ' || subtitle || ' ' || author || ' ' || themes || ' ' ||
+    to_tsvector('english'::regconfig, title || ' ' || subtitle || ' ' || author || ' ' || themes || ' ' ||
       regexp_replace(html, '<[^>]*>', ' ', 'g'))) STORED
 );
 CREATE INDEX contents_section_idx ON contents (section_id, position);

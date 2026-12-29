@@ -12,7 +12,7 @@ export async function withDatabase(work: (db: Db) => Promise<void>, before?: (ur
   } catch (error) {
     const known = url ? explainConnection(error, url) : error
     if (!(known instanceof ConnectionError)) throw known
-    console.error(`Échec : ${known.message}`)
+    console.error(`Failed: ${known.message}`)
     process.exitCode = 1
   }
 }

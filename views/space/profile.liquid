@@ -1,16 +1,16 @@
 {% layout 'space/layout' %}
-{% block title %}Mes informations{% endblock %}
+{% block title %}My details{% endblock %}
 {% block content %}<div class="cms-column">
-<h1 class="h3">Mes informations</h1>
+<h1 class="h3">My details</h1>
 {%- if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
-<p>Compte : {{ member.email }}</p>
-<form method="post" action="/espace/mes-informations">
+<p>Account: {{ member.email }}</p>
+<form method="post" action="/portal/my-details">
   <input type="hidden" name="_csrf" value="{{ csrf }}">
   {%- for f in fields %}{% render 'partials/space-field', name: f.name, label: f.label, value: f.value, error: f.error %}{% endfor %}
-  <h2 class="h5 mt-4">Changer le mot de passe</h2>
-  {% render 'partials/space-field', name: 'current', label: 'Mot de passe actuel', type: 'password', auto: 'current-password', error: errors.current %}
-  {% render 'partials/space-field', name: 'password', label: 'Nouveau mot de passe', type: 'password', auto: 'new-password', error: errors.password, help: 'Laisser vide pour ne pas le changer' %}
-  {% render 'partials/space-field', name: 'confirm', label: 'Confirmer le nouveau mot de passe', type: 'password', auto: 'new-password' %}
-  <button class="btn btn-primary">Enregistrer</button>
+  <h2 class="h5 mt-4">Change the password</h2>
+  {% render 'partials/space-field', name: 'current', label: 'Current password', type: 'password', auto: 'current-password', error: errors.current %}
+  {% render 'partials/space-field', name: 'password', label: 'New password', type: 'password', auto: 'new-password', error: errors.password, help: 'Leave empty to keep the current one' %}
+  {% render 'partials/space-field', name: 'confirm', label: 'Confirm the new password', type: 'password', auto: 'new-password' %}
+  <button class="btn btn-primary">Save</button>
 </form>
 </div>{% endblock %}

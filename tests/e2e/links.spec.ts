@@ -8,7 +8,7 @@ test('reprendre un article dans une autre page, puis le personnaliser', async ({
   const editor = page.locator('.jodit-wysiwyg')
   await expect(editor).toContainText('Le texte original')
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Article repris')
-  await expect(page.getByText(/\/sources#contenu-\d+/)).toBeVisible()
+  await expect(page.getByText(/\/sources#content-\d+/)).toBeVisible()
 
   // Nothing has been typed: changing the original copies without asking.
   const source = page.getByLabel('Linked content')
@@ -39,6 +39,6 @@ test('reprendre un article dans une autre page, puis le personnaliser', async ({
   await page.goto('/reprise')
   await expect(page.getByText('Autre texte')).toBeVisible()
   await page.getByRole('link', { name: 'Mon raccourci' }).click()
-  await expect(page).toHaveURL(/\/sources#contenu-\d+$/)
+  await expect(page).toHaveURL(/\/sources#content-\d+$/)
   await expect(page.getByRole('heading', { name: 'Second article' })).toBeVisible()
 })

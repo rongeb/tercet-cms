@@ -189,9 +189,9 @@ test('copier le lien d’un espace privé', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Copy link Alpha' }).click()
   await expect(page.getByText('Link copied')).toBeVisible()
   const link = await page.evaluate(() => navigator.clipboard.readText())
-  expect(link).toBe('http://localhost:3100/espace?myspace=jeton-alpha')
+  expect(link).toBe('http://localhost:3100/portal?myspace=jeton-alpha')
   await page.goto(link)
-  await expect(page.getByText('Espace « Alpha »')).toBeVisible()
+  await expect(page.getByText('Portal: Alpha')).toBeVisible()
   // Clipboard refused: the link itself is displayed.
   await page.goto('/admin/spaces')
   await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')) })

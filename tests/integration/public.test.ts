@@ -22,13 +22,16 @@ describe('confidentialité', () => {
       expect((await v.get(`/${s}`)).statusCode).toBe(404)
       expect((await v.get(`/api/pages/${s}`)).statusCode).toBe(404)
     }
-    for (const u of ['/', '/recherche?q=tarif', '/sitemap.xml', '/llms.txt', '/api/pages']) expect((await v.get(u)).body).not.toMatch(/secret|brouillon|cachee|confidentiel|provisoire|masqué/)
+    for (const u of ['/', '/search?q=tarif', '/sitemap.xml', '/llms.txt', '/api/pages']) expect((await v.get(u)).body).not.toMatch(/secret|brouillon|cachee|confidentiel|provisoire|masqué/)
     expect((await v.send({ method: 'POST', url: '/api/search', payload: { search: 'tarif' } })).json()).toEqual({ results: [] })
     for (const u of ['/api/space/pages', '/api/space/pages/secret']) expect((await v.get(u)).statusCode).toBe(401)
     expect((await v.send({ method: 'POST', url: '/api/space/search', payload: { search: 'tarif' } })).statusCode).toBe(401)
   })
+  it('annonce au visiteur une page absente', async () => {
+    expect((await ctx.visitor().get('/inconnue')).body).toContain('<h1 class="h3">This page does not exist</h1>')
+  })
   it('ne pose aucun cookie sur le site public', async () => {
-    for (const u of ['/', '/accueil', '/recherche?q=vin', '/robots.txt']) expect((await ctx.visitor().get(u)).headers['set-cookie']).toBeUndefined()
+    for (const u of ['/', '/accueil', '/search?q=vin', '/robots.txt']) expect((await ctx.visitor().get(u)).headers['set-cookie']).toBeUndefined()
   })
   it('laisse le back-office prévisualiser un brouillon, non indexable', async () => {
     const { id } = (await ctx.db.one("SELECT id FROM pages WHERE slug = 'brouillon'"))!
@@ -45,11 +48,11 @@ describe('confidentialité', () => {
 
 describe('recherche et API', () => {
   it('trouve un contenu public', async () => {
-    expect((await ctx.visitor().get('/recherche?q=vins')).body).toContain('Notre domaine produit du vin')
+    expect((await ctx.visitor().get('/search?q=vins')).body).toContain('Notre domaine produit du vin')
     expect((await ctx.visitor().send({ method: 'POST', url: '/api/search', payload: { search: 'vin' } })).json().results).toHaveLength(1)
     expect((await ctx.visitor().get('/api/pages/accueil')).json().data.sections[0].contents[0].html).toContain('domaine')
   })
-  it('échappe la recherche affichée', async () => expect((await ctx.visitor().get('/recherche?q=%22%3E%3Cscript%3Ealert(1)%3C/script%3E')).body).not.toContain('<script>alert'))
+  it('échappe la recherche affichée', async () => expect((await ctx.visitor().get('/search?q=%22%3E%3Cscript%3Ealert(1)%3C/script%3E')).body).not.toContain('<script>alert'))
 })
 
 describe('formulaires', () => {
@@ -60,26 +63,26 @@ describe('formulaires', () => {
   }
   it('enregistre un message et prévient l’équipe', async () => {
     const res = await send('contact')
-    expect(res.headers.location).toBe('/accueil?envoye=contact#formulaire')
+    expect(res.headers.location).toBe('/accueil?sent=contact#form')
     expect(await ctx.db.one('SELECT name, body, kind FROM messages')).toEqual({ name: 'Léa', body: 'Bonjour <b>vous</b>', kind: 'contact' })
     expect(ctx.mails.at(-1)).toMatchObject({ to: 'equipe@site.test', replyTo: 'lea@site.test' })
   })
   it('garde la saisie en cas d’erreur', async () => {
     const res = await send('contact', { email: 'faux', name: '"><script>x</script>' })
     expect(res.statusCode).toBe(422)
-    expect(res.body).toContain('Adresse e-mail incorrecte')
+    expect(res.body).toContain('Invalid e-mail address')
     expect(res.body).not.toContain('<script>x')
   })
   it('écarte robots et jetons invalides', async () => {
     const count = async () => (await ctx.db.one('SELECT count(*)::int AS n FROM messages'))!.n
     const before = await count()
-    expect((await send('contact', { site_web: 'http://spam' })).statusCode).toBe(303)
+    expect((await send('contact', { website: 'http://spam' })).statusCode).toBe(303)
     expect((await send('contact', { form_token: '1.faux' })).statusCode).toBe(422)
     expect((await send('contact', { email: 'a@b.fr\r\nBcc: x@y.fr' })).statusCode).toBe(422)
     expect(await count()).toBe(before)
   })
   it('publie un commentaire seulement après modération', async () => {
-    await send('commentaire', { body: 'Très bon <img src=x onerror=1>' })
+    await send('comment', { body: 'Très bon <img src=x onerror=1>' })
     expect((await ctx.visitor().get('/accueil')).body).not.toContain('Très bon')
     const k = (await ctx.db.one('SELECT * FROM comments'))!
     expect((await c.api('PUT', `/comments/${k.id}`, { ...k, status: 'visible' })).statusCode).toBe(200)
@@ -88,7 +91,7 @@ describe('formulaires', () => {
   })
   it('limite le nombre d’envois', async () => {
     let status = 0
-    for (let i = 0; i < 12; i++) status = (await send('contact', { site_web: 'x' })).statusCode
+    for (let i = 0; i < 12; i++) status = (await send('contact', { website: 'x' })).statusCode
     expect(status).toBe(429)
   })
 })
