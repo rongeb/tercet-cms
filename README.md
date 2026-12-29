@@ -17,7 +17,7 @@ A block-based CMS (page > section > content) built with Fastify 5, TypeScript, L
 - Back office in English or French, usable on a phone
 
 > [!WARNING]
-> Version 0.1.0 is an early release. The automated tests pass, but these have not been tried yet: signing in with real Google and Microsoft accounts, sending real e-mails, Linux and macOS, Firefox and Safari.
+> Version 0.2.0 is an early release. The automated tests pass, but these have not been tried yet: signing in with real Google and Microsoft accounts, sending real e-mails, Linux and macOS, Firefox and Safari.
 
 ## Contents
 
