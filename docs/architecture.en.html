@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tercet CMS – Application architecture</title>
+<style>
+  @page { size: A4; margin: 17mm 16mm 18mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10pt/1.45 "Segoe UI", Arial, sans-serif; color: #1c2430; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 24pt; margin: 0 0 4mm; line-height: 1.15; }
+  h2 { font-size: 14.5pt; margin: 8mm 0 3mm; padding-bottom: 1.2mm; border-bottom: 1.5pt solid #2f5d8a; color: #16324c; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4.5mm 0 1.5mm; color: #2f5d8a; break-after: avoid; }
+  p { margin: 0 0 2.5mm; orphans: 3; widows: 3; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 5mm; }
+  li { margin-bottom: .8mm; }
+  code { font: 8.8pt Consolas, monospace; background: #eef2f6; padding: 0 1mm; border-radius: 2px; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 9pt; }
+  th, td { text-align: left; vertical-align: top; padding: 1.3mm 2mm; border-bottom: .6pt solid #cfd8e2; }
+  th { background: #e8eef5; color: #16324c; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  figure { margin: 2mm 0 4mm; break-inside: avoid; }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { font-size: 8.5pt; color: #5a6878; text-align: center; margin-top: 1.5mm; }
+  .cover { height: 258mm; display: flex; flex-direction: column; break-after: page; }
+  .cover img { width: 92mm; margin: 38mm 0 22mm; }
+  .cover h1 { font-size: 30pt; color: #16324c; }
+  .cover .sub { font-size: 13pt; color: #5a6878; max-width: 140mm; }
+  .cover table { margin-top: auto; width: 120mm; }
+  .toc { columns: 2; column-gap: 10mm; padding-left: 6mm; }
+  .note { border-left: 2.5pt solid #c98a2b; background: #fbf5ea; padding: 2mm 3mm; margin: 2mm 0 3.5mm; break-inside: avoid; }
+  .page { break-before: page; }
+  .page > h2:first-child { margin-top: 0; }
+  /* Diagrams */
+  svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; fill: #1c2430; }
+  svg .t { font-weight: 600; font-size: 11.5px; }
+  svg .s { font-size: 9.6px; fill: #4b5968; }
+  svg .box { fill: #fff; stroke: #2f5d8a; stroke-width: 1.2; }
+  svg .main { fill: #eaf1f8; stroke: #2f5d8a; stroke-width: 1.6; }
+  svg .data { fill: #eef6ee; stroke: #3d7a4e; stroke-width: 1.2; }
+  svg .ext { fill: #fbf5ea; stroke: #b0782a; stroke-width: 1.2; stroke-dasharray: 4 3; }
+  svg .line { stroke: #46586c; stroke-width: 1.2; fill: none; marker-end: url(#a); }
+  svg .dash { stroke-dasharray: 4 3; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#46586c"/></marker></defs>
+</svg>
+
+<section class="cover">
+  <img src="../public/assets/tercet-light.svg" alt="Tercet CMS">
+  <h1>Application architecture document</h1>
+  <p class="sub">Structure, behaviour, data, security and operation of Tercet, a block-based CMS (page &gt; section &gt; content).</p>
+  <table>
+    <tr><th>Application version</th><td>0.2.0, commit <code>156097a</code></td></tr>
+    <tr><th>Date</th><td>30 December 2026</td></tr>
+    <tr><th>Repository</th><td>github.com/rongeb/tercet-cms</td></tr>
+    <tr><th>License</th><td>GPL-3.0-or-later</td></tr>
+  </table>
+</section>
+
+<h2>Contents</h2>
+<ol class="toc">
+  <li>Purpose and scope</li>
+  <li>Overview</li>
+  <li>Technology stack</li>
+  <li>Code organisation</li>
+  <li>Server and request lifecycle</li>
+  <li>Data model</li>
+  <li>Drafts and publication</li>
+  <li>Public site and cache</li>
+  <li>Back office</li>
+  <li>Security</li>
+  <li>External services</li>
+  <li>Configuration and operation</li>
+  <li>Quality and tests</li>
+  <li>Known limits</li>
+</ol>
+
+<h2>1. Purpose and scope</h2>
+<p>Tercet CMS manages a website made of <strong>pages</strong>, split into <strong>sections</strong>, themselves made of <strong>contents</strong>. Writing happens in a draft, which an administrator publishes. Private <strong>client portals</strong> complement the public site.</p>
+<table>
+  <thead><tr><th style="width:30%">Actor</th><th>What they do</th><th style="width:24%">Access</th></tr></thead>
+  <tbody>
+    <tr><td>Visitor</td><td>reads the site, searches, sends a message or a comment</td><td><code>/</code>, <code>/:slug</code>, <code>/search</code></td></tr>
+    <tr><td>Portal client</td><td>reads the private pages of their portal, updates their details, sends files</td><td><code>/portal</code></td></tr>
+    <tr><td>Back office user</td><td>prepares drafts; manages files, comments, messages, portals, clients and SEO</td><td><code>/admin</code></td></tr>
+    <tr><td>Administrator</td><td>also publishes, manages accounts, reads the activity log, clears the cache</td><td><code>/admin</code></td></tr>
+    <tr><td>Third-party program</td><td>reads the published content as JSON</td><td><code>/api</code></td></tr>
+  </tbody>
+</table>
+
+<div class="page">
+<h2>2. Overview</h2>
+<p>The application is a Node.js <strong>monolith</strong>: a single process serves the public site, the portals, the APIs and the back office files. It relies on a PostgreSQL database and a local storage folder. Redis is not needed with a single server.</p>
+<figure>
+<svg viewBox="0 0 680 430">
+  <rect class="box" x="4" y="30" width="138" height="42" rx="5"/><text class="t" x="73" y="48" text-anchor="middle">Visitor</text><text class="s" x="73" y="63" text-anchor="middle">browser</text>
+  <rect class="box" x="4" y="100" width="138" height="42" rx="5"/><text class="t" x="73" y="118" text-anchor="middle">Portal client</text><text class="s" x="73" y="133" text-anchor="middle">browser</text>
+  <rect class="box" x="4" y="170" width="138" height="42" rx="5"/><text class="t" x="73" y="188" text-anchor="middle">User / admin</text><text class="s" x="73" y="203" text-anchor="middle">Vue back office</text>
+  <rect class="box" x="4" y="240" width="138" height="42" rx="5"/><text class="t" x="73" y="258" text-anchor="middle">Third-party program</text><text class="s" x="73" y="273" text-anchor="middle">JSON reading</text>
+
+  <rect class="box" x="184" y="30" width="66" height="252" rx="5"/><text class="t" x="217" y="145" text-anchor="middle">Reverse</text><text class="t" x="217" y="160" text-anchor="middle">proxy</text><text class="s" x="217" y="178" text-anchor="middle">HTTPS</text>
+
+  <rect class="main" x="292" y="10" width="214" height="300" rx="8"/>
+  <text class="t" x="399" y="30" text-anchor="middle">Node.js application (Fastify)</text>
+  <rect class="box" x="304" y="42" width="190" height="34" rx="4"/><text x="399" y="63" text-anchor="middle">Public site (Liquid)</text>
+  <rect class="box" x="304" y="84" width="190" height="34" rx="4"/><text x="399" y="105" text-anchor="middle">Client portals (Liquid)</text>
+  <rect class="box" x="304" y="126" width="190" height="34" rx="4"/><text x="399" y="147" text-anchor="middle">Read-only JSON API</text>
+  <rect class="box" x="304" y="168" width="190" height="34" rx="4"/><text x="399" y="189" text-anchor="middle">Back office: API and Vue files</text>
+  <rect class="box" x="304" y="220" width="190" height="78" rx="4"/><text class="t" x="399" y="238" text-anchor="middle">Shared services</text><text class="s" x="399" y="255" text-anchor="middle">publication, pages, search</text><text class="s" x="399" y="270" text-anchor="middle">SEO / GEO, files, security</text><text class="s" x="399" y="285" text-anchor="middle">page cache</text>
+
+  <rect class="data" x="548" y="30" width="128" height="62" rx="5"/><text class="t" x="612" y="56" text-anchor="middle">PostgreSQL</text><text class="s" x="612" y="73" text-anchor="middle">data and sessions</text>
+  <rect class="data" x="548" y="104" width="128" height="62" rx="5"/><text class="t" x="612" y="127" text-anchor="middle">Storage folder</text><text class="s" x="612" y="143" text-anchor="middle">uploaded files</text><text class="s" x="612" y="156" text-anchor="middle">page cache</text>
+  <rect class="ext" x="548" y="190" width="128" height="36" rx="5"/><text x="612" y="212" text-anchor="middle">SMTP server</text>
+  <rect class="ext" x="548" y="234" width="128" height="36" rx="5"/><text x="612" y="256" text-anchor="middle">Google / Microsoft</text>
+  <rect class="ext" x="548" y="278" width="128" height="36" rx="5"/><text x="612" y="300" text-anchor="middle">Claude API</text>
+
+  <path class="line" d="M142 51H183"/><path class="line" d="M142 121H183"/><path class="line" d="M142 191H183"/><path class="line" d="M142 261H183"/>
+  <path class="line" d="M250 156H291"/>
+  <path class="line" d="M506 61H547"/><path class="line" d="M506 135H547"/>
+  <path class="line dash" d="M506 208H547"/><path class="line dash" d="M506 252H547"/><path class="line dash" d="M506 296H547"/>
+
+  <rect class="ext" x="4" y="350" width="246" height="42" rx="5"/><text class="t" x="127" y="368" text-anchor="middle">tile.openstreetmap.org</text><text class="s" x="127" y="383" text-anchor="middle">map tiles, requested by the visitor’s browser</text>
+  <rect class="box" x="292" y="350" width="26" height="16" rx="3"/><text class="s" x="326" y="362">application component</text>
+  <rect class="data" x="292" y="374" width="26" height="16" rx="3"/><text class="s" x="326" y="386">storage</text>
+  <rect class="ext" x="292" y="398" width="26" height="16" rx="3"/><text class="s" x="326" y="410">external service</text>
+</svg>
+<figcaption>Figure 1 — Components and dependencies</figcaption>
+</figure>
+
+<h2>3. Technology stack</h2>
+<table>
+  <thead><tr><th style="width:19%">Area</th><th style="width:36%">Choice</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td>Runtime</td><td>Node.js ≥ 24.16, TypeScript 6</td><td>in development Node runs the <code>.ts</code> files directly; production is compiled</td></tr>
+    <tr><td>HTTP server</td><td>Fastify 5.12 and official plugins</td><td>routes, security, sessions, static files</td></tr>
+    <tr><td>Validation</td><td>TypeBox 1.4</td><td>schemas for requests, fields and configuration</td></tr>
+    <tr><td>Database</td><td>PostgreSQL (<code>pg</code>, <code>@fastify/postgres</code>)</td><td>hand-written SQL, no ORM</td></tr>
+    <tr><td>Page rendering</td><td>LiquidJS 10</td><td>site and portal templates</td></tr>
+    <tr><td>Back office</td><td>Vue 3.5, Vue Router, vue-i18n, Vite 8</td><td>single-page application, in English or French</td></tr>
+    <tr><td>User interface</td><td>Bootstrap 5.3, Jodit 4, Leaflet 1.9</td><td>layout, text editor, maps</td></tr>
+    <tr><td>Files and images</td><td>sharp, file-type</td><td>real type check, re-encoding, thumbnails</td></tr>
+    <tr><td>Tests</td><td>Vitest 5, Playwright, embedded-postgres</td><td>unit, interface, integration, end to end</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>4. Code organisation</h2>
+<table>
+  <thead><tr><th style="width:30%">Location</th><th>Content</th></tr></thead>
+  <tbody>
+    <tr><td><code>src/server.ts</code></td><td>startup, database check, graceful shutdown</td></tr>
+    <tr><td><code>src/app.ts</code></td><td>Fastify assembly: plugins, protections, scopes, error handling</td></tr>
+    <tr><td><code>src/routes/</code></td><td>public site, portals, API, discovery (robots, sitemap) and, in <code>admin/</code>, the back office</td></tr>
+    <tr><td><code>src/domain/</code></td><td>domain logic: pages and search, publication, rendering, visitor forms, back office resources</td></tr>
+    <tr><td><code>src/security/</code></td><td>passwords, sessions, tokens, HTML and SVG sanitising, files, external sign-in</td></tr>
+    <tr><td><code>src/seo/</code>, <code>src/ai/</code></td><td>SEO / GEO audit and search engine data; optional AI assistance</td></tr>
+    <tr><td><code>src/cli/</code></td><td>commands: development database, initialisation, administrator creation</td></tr>
+    <tr><td><code>admin/src/</code></td><td>Vue back office: views, components, composables, router</td></tr>
+    <tr><td><code>views/</code></td><td>Liquid templates for the site (<code>site/</code>) and the portals (<code>space/</code>)</td></tr>
+    <tr><td><code>database/</code></td><td>four SQL scripts and the demo images</td></tr>
+    <tr><td><code>locales/</code>, <code>public/</code></td><td>translated texts; site styles, scripts and logos</td></tr>
+    <tr><td><code>tests/</code></td><td><code>unit</code>, <code>admin</code>, <code>integration</code>, <code>e2e</code></td></tr>
+  </tbody>
+</table>
+<p>Dependencies go one way: <strong>routes</strong> call the <strong>domain</strong>, which reaches the database through a small interface (<code>rows</code>, <code>one</code>, <code>run</code>, <code>tx</code>, <code>dryRun</code>). SQL queries are constants in the code; data only enters them as parameters.</p>
+
+<div class="page">
+<h2>5. Server and request lifecycle</h2>
+<p>Fastify can isolate groups of routes (<em>scopes</em>). Tercet uses them so that a visitor receives <strong>no cookie</strong> and no response containing a secret token is compressed.</p>
+<figure>
+<svg viewBox="0 0 680 360">
+  <rect class="main" x="4" y="4" width="672" height="352" rx="8"/>
+  <text class="t" x="18" y="24">Whole application</text>
+  <text class="s" x="18" y="40">security headers (Helmet) · limit of 600 requests per minute and per IP address · origin check on writes</text>
+  <text class="s" x="18" y="54">null character refused · requests validated by TypeBox schemas · single error handler</text>
+
+  <rect class="box" x="16" y="68" width="316" height="190" rx="6"/>
+  <text class="t" x="28" y="88">Open scope</text><text class="s" x="28" y="102">no session, compressed responses (Brotli or gzip)</text>
+  <text x="28" y="124">/assets, /vendor — styles and scripts</text>
+  <text x="28" y="142">/admin-assets — back office files</text>
+  <text x="28" y="160">/robots.txt, /sitemap.xml, /llms.txt</text>
+  <text x="28" y="178">/ and /:slug — public pages</text>
+  <text x="28" y="196">/:slug/contact, /:slug/comment</text>
+  <text x="28" y="214">/search — search</text>
+
+  <rect class="box" x="348" y="68" width="316" height="190" rx="6"/>
+  <text class="t" x="360" y="88">Session scope</text><text class="s" x="360" y="102">cookie, session in database, CSRF token, account read each time</text>
+  <text x="360" y="124">/admin/api — back office API</text>
+  <text class="s" x="372" y="138">right required by default: logged-in user</text>
+  <text x="360" y="160">/admin — Vue screen, previews, sign-in callback</text>
+  <text x="360" y="182">/portal — client portals</text>
+  <text x="360" y="204">/api — JSON reading of the site and portal</text>
+  <text class="s" x="360" y="232">not compressed (BREACH attack)</text>
+
+  <rect class="box" x="16" y="272" width="316" height="70" rx="6"/>
+  <text class="t" x="28" y="292">/filesbank — library files</text>
+  <text class="s" x="28" y="309">“sandbox” policy: an uploaded file never runs code;</text>
+  <text class="s" x="28" y="323">office documents and archives are downloaded</text>
+
+  <rect class="box" x="348" y="272" width="316" height="70" rx="6"/>
+  <text class="t" x="360" y="292">/health — service status</text>
+  <text class="s" x="360" y="309">queries the database; calls are not logged</text>
+</svg>
+<figcaption>Figure 2 — Fastify scopes and protections</figcaption>
+</figure>
+
+<h3>How a write is processed</h3>
+<ol>
+  <li>Rate limit and origin check (<code>Origin</code>, <code>Sec-Fetch-Site</code>).</li>
+  <li>In session areas: the session and account are loaded; for the back office, the access right is checked before the body is read.</li>
+  <li>The body is read, the null character refused, the schema validated (400 response).</li>
+  <li>The CSRF token (session areas) and the limits specific to the route are checked.</li>
+  <li>Processing: field rules (422 response with one error per field), then the database.</li>
+  <li>The action is logged, and the cache cleared if the public site may have changed.</li>
+</ol>
+
+<h3>Startup and shutdown</h3>
+<p>The configuration is validated first: an invalid value prevents startup, without being displayed. The server refuses a database that has not been initialised. On shutdown, requests in progress finish within 10 seconds, then connections are closed.</p>
+</div>
+
+<div class="page">
+<h2>6. Data model</h2>
+<p>The database has 26 tables. Content exists in <strong>two sets of tables with the same shape</strong>: the draft, reserved for the back office, and the live version (<code>live_</code> prefix), the only one seen by visitors, portals and the API.</p>
+<figure>
+<svg viewBox="0 0 680 452">
+  <text class="t" x="4" y="16">Content</text>
+  <rect class="box" x="4" y="28" width="110" height="34" rx="4"/><text class="t" x="59" y="49" text-anchor="middle">pages</text>
+  <rect class="box" x="164" y="28" width="110" height="34" rx="4"/><text class="t" x="219" y="49" text-anchor="middle">sections</text>
+  <rect class="box" x="324" y="28" width="110" height="34" rx="4"/><text class="t" x="379" y="49" text-anchor="middle">contents</text>
+  <path class="line" d="M114 45H163"/><text class="s" x="138" y="40" text-anchor="middle">1 — n</text>
+  <path class="line" d="M274 45H323"/><text class="s" x="298" y="40" text-anchor="middle">1 — n</text>
+  <rect class="box" x="44" y="92" width="110" height="30" rx="4"/><text x="99" y="111" text-anchor="middle">page_seo</text>
+  <rect class="box" x="166" y="92" width="110" height="30" rx="4"/><text x="221" y="111" text-anchor="middle">page_metas</text>
+  <path class="line" d="M80 62V91"/><path class="line" d="M104 62L200 91"/>
+  <path class="line" d="M400 62C420 92 360 92 358 63"/><text class="s" x="292" y="111">“link” content: reuses another</text>
+  <rect class="data" x="470" y="28" width="206" height="94" rx="6"/>
+  <text class="t" x="573" y="47" text-anchor="middle">Live version and history</text>
+  <text class="s" x="573" y="66" text-anchor="middle">live_pages, live_sections, live_contents</text>
+  <text class="s" x="573" y="80" text-anchor="middle">live_page_seo, live_page_metas</text>
+  <text class="s" x="573" y="102" text-anchor="middle">page_versions: up to 20 per page</text>
+
+  <text class="t" x="36" y="160">Client portals</text>
+  <rect class="box" x="4" y="172" width="110" height="34" rx="4"/><text class="t" x="59" y="193" text-anchor="middle">spaces</text>
+  <rect class="box" x="164" y="172" width="110" height="34" rx="4"/><text class="t" x="219" y="193" text-anchor="middle">members</text>
+  <rect class="box" x="324" y="152" width="130" height="30" rx="4"/><text x="389" y="171" text-anchor="middle">password_resets</text>
+  <rect class="box" x="324" y="196" width="130" height="30" rx="4"/><text x="389" y="215" text-anchor="middle">member_files</text>
+  <path class="line" d="M114 189H163"/><text class="s" x="138" y="184" text-anchor="middle">1 — n</text>
+  <path class="line" d="M274 182L323 169"/><path class="line" d="M274 198L323 209"/>
+  <path class="line dash" d="M24 172V63"/><text class="s" x="30" y="139">a portal owns its private pages</text>
+
+  <text class="t" x="4" y="262">Exchanges with visitors</text>
+  <rect class="box" x="4" y="274" width="130" height="30" rx="4"/><text x="69" y="293" text-anchor="middle">comments</text>
+  <rect class="box" x="146" y="274" width="130" height="30" rx="4"/><text x="211" y="293" text-anchor="middle">messages</text>
+  <text class="s" x="4" y="321">a comment targets a “blog post” content of a page</text>
+
+  <text class="t" x="4" y="356">Accounts and administration</text>
+  <rect class="box" x="4" y="368" width="110" height="34" rx="4"/><text class="t" x="59" y="389" text-anchor="middle">users</text>
+  <rect class="box" x="164" y="354" width="130" height="30" rx="4"/><text x="229" y="373" text-anchor="middle">user_identities</text>
+  <rect class="box" x="164" y="392" width="130" height="30" rx="4"/><text x="229" y="411" text-anchor="middle">user_invitations</text>
+  <path class="line" d="M114 379L163 371"/><path class="line" d="M114 393L163 405"/>
+  <rect class="box" x="324" y="354" width="110" height="30" rx="4"/><text x="379" y="373" text-anchor="middle">sessions</text>
+  <text class="s" x="324" y="398">users and clients</text>
+  <rect class="data" x="470" y="262" width="206" height="160" rx="6"/>
+  <text class="t" x="573" y="282" text-anchor="middle">Standalone tables</text>
+  <text x="488" y="306">files — site library</text>
+  <text x="488" y="326">html_templates — HTML snippets</text>
+  <text x="488" y="346">audit_log — activity log</text>
+  <text x="488" y="366">seo_settings — settings (1 row)</text>
+  <text x="488" y="386">ai_usage — AI requests per month</text>
+  <text class="s" x="4" y="444">Arrows read as “owns”; deleting a page deletes its sections and their contents.</text>
+</svg>
+<figcaption>Figure 3 — Main tables and relations</figcaption>
+</figure>
+
+<h3>Rules enforced by the database</h3>
+<ul>
+  <li>A private page belongs to a portal, a public page to none. The address (<code>slug</code>) is unique within its portal.</li>
+  <li>The <strong>position</strong> orders the items; a negative position hides them.</li>
+  <li>The content types are <code>content</code>, <code>gallery</code>, <code>blog</code>, <code>map</code> and <code>link</code>.</li>
+  <li>Triggers announce every visible change to the site with <code>NOTIFY site_changed</code>, including a change made directly in SQL.</li>
+</ul>
+
+<h3>Full-text search</h3>
+<p>Each content has a <code>search</code> column computed by PostgreSQL (English word forms), with a <code>GIN</code> index. The search first queries the contents, by their text or by the titles of their section and page, then does the joins and filters by area (public site, the client’s portal, or the draft for the back office). A result must contain at least one of the words; the response is limited to 50.</p>
+</div>
+
+<div class="page">
+<h2>7. Drafts and publication</h2>
+<figure>
+<svg viewBox="0 0 680 300">
+  <rect class="box" x="4" y="104" width="112" height="56" rx="5"/><text class="t" x="60" y="128" text-anchor="middle">Back office</text><text class="s" x="60" y="144" text-anchor="middle">editing</text>
+  <rect class="data" x="166" y="104" width="128" height="56" rx="5"/><text class="t" x="230" y="128" text-anchor="middle">Draft</text><text class="s" x="230" y="144" text-anchor="middle">pages, sections…</text>
+  <rect class="data" x="412" y="104" width="128" height="56" rx="5"/><text class="t" x="476" y="128" text-anchor="middle">Live</text><text class="s" x="476" y="144" text-anchor="middle">live_… tables</text>
+  <rect class="box" x="572" y="104" width="104" height="56" rx="5"/><text class="t" x="624" y="124" text-anchor="middle">Site, portals,</text><text class="t" x="624" y="139" text-anchor="middle">API</text><text class="s" x="624" y="153" text-anchor="middle">read only</text>
+  <path class="line" d="M116 132H165"/>
+  <path class="line" d="M294 132H411"/><text class="t" x="353" y="120" text-anchor="middle">publish_pages()</text><text class="s" x="353" y="148" text-anchor="middle">administrator</text>
+  <path class="line" d="M540 132H571"/>
+
+  <rect class="data" x="290" y="212" width="128" height="50" rx="5"/><text class="t" x="354" y="234" text-anchor="middle">page_versions</text><text class="s" x="354" y="250" text-anchor="middle">history</text>
+  <path class="line" d="M354 151V211"/><text class="s" x="362" y="188">copied on publication</text>
+  <path class="line dash" d="M290 236H230V161"/><text class="s" x="282" y="254" text-anchor="end">restore into the draft</text>
+
+  <rect class="box" x="166" y="14" width="128" height="50" rx="5"/><text class="t" x="230" y="36" text-anchor="middle">Preview</text><text class="s" x="230" y="52" text-anchor="middle">transaction rolled back</text>
+  <path class="line dash" d="M230 104V65"/>
+  <rect class="box" x="412" y="14" width="128" height="50" rx="5"/><text class="t" x="476" y="36" text-anchor="middle">Page cache</text><text class="s" x="476" y="52" text-anchor="middle">cleared</text>
+  <path class="line dash" d="M476 104V65"/><text class="s" x="484" y="89">NOTIFY site_changed</text>
+  <text class="s" x="4" y="290">Publication runs in one transaction: the page goes live with its sections, contents and SEO record.</text>
+</svg>
+<figcaption>Figure 4 — From editing to going live</figcaption>
+</figure>
+<ul>
+  <li><strong>Three states</strong> for a page: not published, published, published with changes to publish (the draft is compared with the last published version).</li>
+  <li><strong>Locks</strong>: edits proceed together; a publication or a restore runs alone (PostgreSQL advisory lock, shared or exclusive).</li>
+  <li><strong>Linked pages</strong>: if a content has moved to another page, or a page takes over another’s address, the back office asks to publish them together.</li>
+  <li><strong>Preview without writing</strong>: the input is saved in a transaction, the page is rendered, then everything is rolled back.</li>
+  <li><strong>Immediate</strong>: files, comments and site-wide SEO settings do not go through the draft.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>8. Public site and cache</h2>
+<p>The HTML of each public page is kept in a file. Only the cache index is held in memory.</p>
+<figure>
+<svg viewBox="0 0 680 330">
+  <g text-anchor="middle">
+    <rect class="box" x="10" y="4" width="110" height="28" rx="4"/><text class="t" x="65" y="22">Browser</text>
+    <rect class="main" x="150" y="4" width="110" height="28" rx="4"/><text class="t" x="205" y="22">Site route</text>
+    <rect class="box" x="290" y="4" width="110" height="28" rx="4"/><text class="t" x="345" y="22">Cache</text>
+    <rect class="data" x="430" y="4" width="110" height="28" rx="4"/><text class="t" x="485" y="22">PostgreSQL</text>
+    <rect class="box" x="560" y="4" width="110" height="28" rx="4"/><text class="t" x="615" y="22">Liquid</text>
+  </g>
+  <path stroke="#9aa8b8" stroke-dasharray="3 4" d="M65 32V326M205 32V326M345 32V326M485 32V326M615 32V326"/>
+  <path class="line" d="M65 62H204"/><text class="s" x="135" y="56" text-anchor="middle">GET /news</text>
+  <path class="line" d="M205 92H344"/><text class="s" x="275" y="86" text-anchor="middle">is the page there?</text>
+  <rect x="150" y="106" width="524" height="148" rx="5" fill="none" stroke="#b0782a" stroke-dasharray="5 3"/><text class="s" x="214" y="248">only if not in the cache</text>
+  <path class="line" d="M205 134H484"/><text class="s" x="275" y="128" text-anchor="middle">read page, menu, SEO…</text>
+  <path class="line dash" d="M485 158H206"/><text class="s" x="415" y="152" text-anchor="middle">live data</text>
+  <path class="line" d="M205 188H614"/><text class="s" x="550" y="182" text-anchor="middle">render the template</text>
+  <path class="line dash" d="M615 212H206"/><text class="s" x="550" y="206" text-anchor="middle">HTML</text>
+  <path class="line" d="M205 236H344"/><text class="s" x="275" y="230" text-anchor="middle">write the file</text>
+  <path class="line dash" d="M205 298H66"/><text class="s" x="135" y="292" text-anchor="middle">200, or 304 (ETag)</text>
+  <text class="s" x="135" y="312" text-anchor="middle">fresh form token</text>
+</svg>
+<figcaption>Figure 5 — Serving a public page</figcaption>
+</figure>
+<table>
+  <tbody>
+    <tr><th style="width:30%">Limits</th><td>500 pages, 64 MB, 10 minutes per page</td></tr>
+    <tr><th>Invalidation</th><td>the whole cache is cleared at each change to the public site; each “generation” has its own folder</td></tr>
+    <tr><th>Safety</th><td>file name derived from a hash of the address; a page rendered while a change happens is not kept</td></tr>
+    <tr><th>Failure</th><td>without the <code>LISTEN</code> connection, or if the disk fails, the page is rendered every time</td></tr>
+    <tr><th>Activation</th><td>on by default in production (<code>PAGE_CACHE</code>); emptied at each startup</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="page">
+<h2>9. Back office</h2>
+<p>The back office is a compiled Vue application, served by the same server. The HTML page contains no data: <strong>the API checks rights on every call</strong>. There is no Vite server in development, to keep the same origin and the same security policy as in production.</p>
+<h3>Generic resources</h3>
+<p>Lists and forms (pages, sections, contents, comments, portals, clients, accounts…) are <strong>described only once</strong> in <code>src/domain/resources.ts</code>: table, columns, fields, rules and rights.</p>
+<figure>
+<svg viewBox="0 0 680 112">
+  <rect class="box" x="4" y="26" width="170" height="60" rx="5"/><text class="t" x="89" y="52" text-anchor="middle">Description</text><text class="s" x="89" y="69" text-anchor="middle">domain/resources.ts</text>
+  <rect class="main" x="254" y="26" width="170" height="60" rx="5"/><text class="t" x="339" y="50" text-anchor="middle">Generated routes</text><text class="s" x="339" y="66" text-anchor="middle">list, create, read,</text><text class="s" x="339" y="79" text-anchor="middle">update, delete</text>
+  <rect class="box" x="504" y="26" width="172" height="60" rx="5"/><text class="t" x="590" y="50" text-anchor="middle">Generic Vue screens</text><text class="s" x="590" y="66" text-anchor="middle">list and form</text><text class="s" x="590" y="79" text-anchor="middle">built from the API</text>
+  <path class="line" d="M174 56H253"/><path class="line" d="M424 56H503"/><text class="s" x="463" y="49" text-anchor="middle">JSON</text>
+</svg>
+<figcaption>Figure 6 — One description, routes and screens</figcaption>
+</figure>
+<ul>
+  <li>Screens with a specific purpose (page layout, publishing, versions, files, client uploads, SEO, search, activity log) have their own view, loaded on demand.</li>
+  <li>The API returns <strong>error codes</strong>; the interface translates them with <code>locales/en.json</code> or <code>fr.json</code>.</li>
+  <li>Shared behaviour (loading, submitting, unsaved input, confirmation) lives in <em>composables</em>.</li>
+</ul>
+
+<h2>10. Security</h2>
+<table>
+  <thead><tr><th style="width:28%">Risk</th><th>Protection</th></tr></thead>
+  <tbody>
+    <tr><td>Password theft</td><td>Argon2id (19 MiB, 2 passes), at least 12 characters, common words refused</td></tr>
+    <tr><td>Repeated attempts</td><td>limits per account and IP address, and per IP address alone</td></tr>
+    <tr><td>Session theft or fixation</td><td>sessions in the database, identifier hashed and renewed at login; <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie, <code>Secure</code> over HTTPS; 30 minutes of inactivity, 12 hours at most</td></tr>
+    <tr><td>Forged requests (CSRF)</td><td>origin check on every write and a token on every write in session areas</td></tr>
+    <tr><td>Script injection (XSS)</td><td>escaping by default, HTML sanitised on save, content security policy without inline scripts</td></tr>
+    <tr><td>SQL or template injection</td><td>parameterised queries; entered content is never read as Liquid</td></tr>
+    <tr><td>Malicious files</td><td>real type checked, name regenerated, images re-encoded (metadata removed), SVG sanitised, 10 MB at most</td></tr>
+    <tr><td>Access to another client’s data</td><td>every portal query is filtered by the logged-in portal and client; rights are read at each request</td></tr>
+    <tr><td>Bots on public forms</td><td>signed and dated token, honeypot field, submission limit; no session created</td></tr>
+    <tr><td>Traceability and discretion</td><td>activity log in the database; cookies and query strings absent from the server log</td></tr>
+  </tbody>
+</table>
+<div class="note">Inline styles remain allowed by the content security policy, because contents and the editor use them. Map tiles come from OpenStreetMap, which therefore receives visitors’ IP addresses.</div>
+</div>
+
+<div class="page">
+<h2>11. External services</h2>
+<p>Only the PostgreSQL database is required. The other services stay disabled until they are configured.</p>
+<table>
+  <thead><tr><th style="width:22%">Service</th><th>Use</th><th style="width:34%">Without it</th></tr></thead>
+  <tbody>
+    <tr><td>SMTP</td><td>messages and comments awaiting moderation sent to <code>MAIL_TO</code>; password reset link sent to the client (valid 30 minutes)</td><td>messages stay in the back office; no link reaches the client</td></tr>
+    <tr><td>Google, Microsoft</td><td>back office sign-in with OpenID Connect (PKCE, <code>state</code>, <code>nonce</code>, verified signature); the account is recognised by its permanent identifier, never by e-mail; single-use invitation, 48 hours</td><td>password sign-in only</td></tr>
+    <tr><td>Claude API (Anthropic)</td><td>SEO / GEO text suggestions, from the draft text; <code>claude-opus-5-6</code> model by default, monthly limit, nothing is saved without approval</td><td>the audit works without text suggestions</td></tr>
+  </tbody>
+</table>
+<p>The SEO / GEO audit itself is computed locally by rules (<code>src/seo/audit.ts</code>) on the rendered page. The application also produces sharing tags, schema.org data, <code>sitemap.xml</code>, <code>robots.txt</code> and <code>llms.txt</code>.</p>
+
+<h2>12. Configuration and operation</h2>
+<p>All configuration comes from environment variables, described in <code>.env.example</code>.</p>
+<table>
+  <thead><tr><th style="width:52%">Variables</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>DATABASE_URL</code>, <code>PUBLIC_URL</code>, <code>SESSION_SECRET</code></td><td>required; HTTPS enforced in production</td></tr>
+    <tr><td><code>NODE_ENV</code>, <code>HOST</code>, <code>PORT</code>, <code>TRUST_PROXY</code></td><td>runtime and network</td></tr>
+    <tr><td><code>STORAGE_DIR</code>, <code>CACHE_DIR</code>, <code>PAGE_CACHE</code></td><td>storage and cache</td></tr>
+    <tr><td><code>SMTP_URL</code>, <code>MAIL_FROM</code>, <code>MAIL_TO</code></td><td>e-mails</td></tr>
+    <tr><td><code>GOOGLE_…</code>, <code>MICROSOFT_…</code></td><td>external sign-in</td></tr>
+    <tr><td><code>AI_API_KEY</code>, <code>AI_MODEL</code>, <code>AI_MONTHLY_LIMIT</code></td><td>AI assistance</td></tr>
+    <tr><td><code>ADMIN_LOCALE</code>, <code>CSP_IMG_HOSTS</code></td><td>back office language; allowed image hosts</td></tr>
+  </tbody>
+</table>
+<h3>Deployment</h3>
+<ol>
+  <li><code>npm ci</code> then <code>npm run build</code> (server in <code>dist/</code>, back office in <code>dist-admin/</code>).</li>
+  <li>Once: <code>npm run db:init</code>, then <code>npm run admin:create -- &lt;username&gt;</code>.</li>
+  <li><code>npm start</code>, behind an HTTPS reverse proxy that forwards <code>X-Forwarded-For</code> and <code>X-Forwarded-Proto</code>.</li>
+</ol>
+<h3>Day-to-day operation</h3>
+<ul>
+  <li><strong>Backups</strong>: the database and the <code>STORAGE_DIR</code> folder (without <code>cache</code>).</li>
+  <li><strong>Monitoring</strong>: <code>/health</code> and the server log (JSON format).</li>
+  <li><strong>Automatic cleanup</strong>: every 15 minutes, expired sessions, links and invitations are deleted.</li>
+  <li><strong>Privileges</strong>: a PostgreSQL account without superuser rights.</li>
+</ul>
+</div>
+
+<div class="page">
+<h2>13. Quality and tests</h2>
+<table>
+  <thead><tr><th style="width:22%">Level</th><th>What is checked</th><th style="width:30%">Tools</th></tr></thead>
+  <tbody>
+    <tr><td>Unit</td><td>passwords, HTML sanitising, field rules, cache, e-mails, SEO audit</td><td>Vitest</td></tr>
+    <tr><td>Interface</td><td>components, composables, router guards</td><td>Vitest, Vue Test Utils, happy-dom</td></tr>
+    <tr><td>Integration</td><td>routes, access rights, sessions, headers, search, startup and shutdown, on a temporary PostgreSQL</td><td>Vitest, Fastify <code>inject()</code></td></tr>
+    <tr><td>End to end</td><td>user journeys in a browser, on desktop and mobile</td><td>Playwright (Chromium)</td></tr>
+  </tbody>
+</table>
+<p>On 30 December 2026, on Windows&nbsp;11: <strong>601 Vitest tests and 30 Playwright tests passing</strong>, and type checking (<code>npm run typecheck</code>) without errors.</p>
+
+<h2>14. Known limits</h2>
+<table>
+  <thead><tr><th style="width:34%">Limit</th><th>Consequence or way forward</th></tr></thead>
+  <tbody>
+    <tr><td>No database migrations</td><td>a schema change only applies to new databases; to be added before upgrading a site in service</td></tr>
+    <tr><td>Rate limits in memory</td><td>with several servers, each counts on its own; a shared store (Redis) requires a code change</td></tr>
+    <tr><td>Files on local disk</td><td>several servers would have to share <code>STORAGE_DIR</code>, but each keep its own <code>CACHE_DIR</code></td></tr>
+    <tr><td><code>LISTEN</code> and PgBouncer</td><td>incompatible with “transaction” mode: use “session” mode or <code>PAGE_CACHE=off</code></td></tr>
+    <tr><td>Whole cache cleared</td><td>simple and safe; pages are rendered again on demand after each publication</td></tr>
+    <tr><td>Search</td><td>English word forms only; a word present in every content is the slowest case</td></tr>
+    <tr><td>Languages</td><td>site and portals in English; translating them means editing templates and code</td></tr>
+    <tr><td>Not tried so far</td><td>Linux, macOS, Firefox, Safari, sign-in with real Google or Microsoft accounts, sending real e-mails</td></tr>
+  </tbody>
+</table>
+</div>
+
+</body>
+</html>
