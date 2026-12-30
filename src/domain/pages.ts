@@ -86,13 +86,18 @@ export async function search(db: Queryable, query: string, area: SearchArea) {
     params.push(area.spaceId)
     filter = 'AND p.space_id = $2 AND p.position >= 0 AND s.position >= 0 AND c.position >= 0'
   }
+  // The contents are searched first, apart from the joins ("OFFSET 0" keeps PostgreSQL from merging the two levels), so
+  // that it can use the full-text index: an "OR" on the titles of the joined tables would make it read every content.
   return db.rows(
     `WITH q AS (SELECT string_agg(t::text, ' | ')::tsquery AS query FROM (SELECT plainto_tsquery('english', w) AS t FROM unnest($1::text[]) w) x WHERE t::text <> '')
      SELECT c.id, c.type, c.title, c.subtitle, c.html, c.updated_at, s.title AS section_title, p.id AS page_id, p.title AS page_title,
        p.slug, p.scope, p.space_id, EXISTS (SELECT FROM live_contents lc JOIN live_sections ls ON ls.id = lc.section_id JOIN live_pages lp ON lp.id = ls.page_id
          WHERE lc.id = c.id AND lc.position >= 0 AND ls.position >= 0 AND lp.position >= 0) AS visible
-     FROM q, ${t}contents c JOIN ${t}sections s ON s.id = c.section_id JOIN ${t}pages p ON p.id = s.page_id
-     WHERE (c.search @@ q.query OR to_tsvector('english', s.title || ' ' || p.title) @@ q.query) ${filter}
+     FROM q, (SELECT * FROM ${t}contents WHERE search @@ (SELECT query FROM q) OR section_id = ANY (ARRAY(
+         SELECT st.id FROM q, ${t}sections st JOIN ${t}pages pt ON pt.id = st.page_id
+          WHERE to_tsvector('english', st.title || ' ' || pt.title) @@ q.query)) OFFSET 0) c
+       JOIN ${t}sections s ON s.id = c.section_id JOIN ${t}pages p ON p.id = s.page_id
+     WHERE true ${filter}
      ORDER BY ts_rank(c.search, q.query) DESC, p.position, s.position, c.position LIMIT 50`, params)
 }
 
